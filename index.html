@@ -6,22 +6,22 @@
 /* ===== 视觉层（GPT UI 设计定稿）：深色无限画布 + 胶囊导航 + 动态数据流 ===== */
 :root{
  --bg:#07090d;--panel:#0e1219;--panel2:#131926;--ink:#eef2f8;--muted:#8b96a8;
- --line:rgba(148,184,255,.16);--accent:#4da3ff;--accent-soft:rgba(77,163,255,.12);
+ --line:rgba(148,184,255,.16);--accent:#3978D9;--flow:#4A83DB;--accent-soft:rgba(77,163,255,.12);
  --teal:#2dd4bf;--green:#34d399;--amber:#fbbf24;--red:#f87171;--radius:18px;--scale:16px;
  --shadow:0 18px 50px rgba(0,0,0,.45);
 }
-html[data-theme=light]{--bg:#f4f6fa;--panel:#fff;--panel2:#eef2f8;--ink:#141a24;--muted:#66738a;--line:rgba(20,40,80,.13);--accent:#2563eb;--accent-soft:rgba(37,99,235,.08);--teal:#0d9488;--shadow:0 14px 40px rgba(20,40,80,.08)}
+html[data-theme=light]{--bg:#F6F7F9;--panel:#FFFFFF;--panel2:#F0F4FA;--ink:#20242C;--muted:#858C98;--line:#E8EBF0;--accent:#3978D9;--flow:#4A83DB;--accent-soft:#F0F4FA;--teal:#26966A;--green:#26966A;--red:#D65B5B;--shadow:0 14px 40px rgba(32,36,44,.08)}
 *{box-sizing:border-box}html{font-size:var(--scale)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.55}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-size:13px;line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 13px;font-size:.82rem;font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:500}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.primary:hover{opacity:.9;color:#fff}.btn.small{padding:3px 10px;font-size:.76rem}
 .btn.icon{width:36px;height:36px;padding:0;border-radius:50%}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .bar{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
-.bar h1{font-size:.98rem;margin:0}.bar .sub{font-size:.72rem;color:var(--muted)}
+.bar h1{font-size:22px;font-weight:600;margin:0}.bar .sub{font-size:.72rem;color:var(--muted)}
 .bar .spacer{flex:1}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
 .layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:16px;align-items:start}
@@ -36,10 +36,10 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
 .new-task{width:100%;padding:11px;border-radius:999px;border:1.5px dashed rgba(148,184,255,.4)!important;background:transparent!important;color:var(--muted)!important}.new-task:hover{color:var(--accent)!important;border-color:var(--accent)!important}
 /* 右侧 */
 section{margin-bottom:22px}.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.sec-head h2{font-size:1.05rem;margin:0}.sec-head .spacer{flex:1}
+.sec-head h2{font-size:15px;font-weight:600;margin:0}.sec-head .spacer{flex:1}
 .accounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .account{padding:15px;display:flex;flex-direction:column;gap:9px}
-.account h3{margin:0;font-size:.95rem}.provider{font-size:.74rem;color:var(--muted)}
+.account h3{margin:0;font-size:14px;font-weight:600}.provider{font-size:.74rem;color:var(--muted)}
 .pill{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:.7rem;color:var(--muted)}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}.dot.on{background:var(--green)}.dot.off{background:var(--muted)}
 .quota strong{font-size:1.55rem;font-family:ui-monospace,Menlo,monospace}.quota span{font-size:.76rem;color:var(--muted)}
@@ -100,6 +100,37 @@ textarea{min-height:84px;resize:vertical}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .done-banner{text-align:center;padding:26px}.done-banner .big{font-size:1.5rem;font-weight:800;margin:6px 0}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.task-box{position:static}.work{grid-template-columns:52px minmax(0,1fr)}.work-tasks{display:none}.req,.grid2{grid-template-columns:1fr}}
+
+/* Living Canvas: canvas ~80%, floating capsule nav, dynamic data flow */
+main{max-width:none;padding:18px 22px 56px}
+.work{grid-template-columns:56px 208px minmax(0,1fr);gap:18px}
+.canvas{min-height:82vh;border:none;box-shadow:none;background:radial-gradient(900px 520px at 72% -10%,rgba(57,120,217,.16),transparent 60%),radial-gradient(700px 460px at 8% 112%,rgba(74,131,219,.10),transparent 60%),linear-gradient(rgba(148,184,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(148,184,255,.055) 1px,transparent 1px),radial-gradient(rgba(148,184,255,.16) 1px,transparent 1.4px);background-size:auto,auto,52px 52px,52px 52px,26px 26px}
+html[data-theme=light] .canvas{background:radial-gradient(900px 520px at 72% -10%,rgba(57,120,217,.10),transparent 60%),linear-gradient(rgba(57,120,217,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(57,120,217,.06) 1px,transparent 1px),#F6F7F9;background-size:auto,52px 52px,52px 52px,auto}
+.online{font:600 11px Inter,monospace;letter-spacing:.14em;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.online .live{color:var(--green)}
+.task-item{position:relative}
+.task-item:hover{transform:translateX(3px)}
+.task-tip{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px);width:230px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.16s;z-index:30;text-align:left}
+.task-item:hover .task-tip{opacity:1;transform:translateY(-50%)}
+.task-tip b{font-size:13px}.task-tip p{margin:4px 0;color:var(--muted);font-size:12px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}.tags i{font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes halo{0%,100%{box-shadow:0 0 0 0 rgba(74,131,219,.0),var(--shadow)}50%{box-shadow:0 0 0 7px rgba(74,131,219,.10),var(--shadow)}}
+@keyframes mergepulse{0%,100%{box-shadow:0 0 0 1px rgba(74,131,219,.25)}50%{box-shadow:0 0 0 8px rgba(74,131,219,.14),0 0 34px rgba(74,131,219,.35)}}
+.node{animation:floaty 3s ease-in-out infinite}
+.node.doing{border-color:rgba(74,131,219,.65);animation:floaty 3s ease-in-out infinite,halo 3s ease-in-out infinite}
+.node.final{animation:floaty 3s ease-in-out infinite,mergepulse 2.6s ease-in-out infinite}
+.node .layer{display:flex;align-items:center;gap:8px}
+.node .icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--line);color:var(--accent);font-size:13px;flex:none}
+.node .out{font-size:11px;color:var(--muted);border-top:1px dashed var(--line);padding-top:7px;margin-top:8px}
+.flow svg path{stroke:var(--flow,#4A83DB)}
+.flow svg path.done{stroke:var(--green);stroke-dasharray:none;opacity:.55;animation:none}
+.flow svg path.waiting{opacity:.28;animation:none}
+.flow svg path.skipped{opacity:.15;animation:none}
+.flow svg circle{fill:#9ec5ff;filter:drop-shadow(0 0 6px rgba(74,131,219,.9))}
+.canvas.switching{animation:switchin .45s ease}
+@keyframes switchin{from{opacity:.25;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.node,.node.doing,.node.final,.canvas.switching{animation:none}}
 </style></head><body>
 <header><div class="bar">
  <div><h1 id="brandTitle">多 Agent 工作流</h1><div class="sub" id="brandSub">工作创作 · 同时协同</div></div>
@@ -191,7 +222,8 @@ function applySettings(){var s=state.settings,r=document.documentElement;
 function taskListHTML(inWork){
  return state.workflows.map(function(w,i){
   var done=w.assignments.filter(function(a){return a.status==="done"||a.status==="skipped"}).length;
-  return '<button class="task-item'+(w.id===activeId?" active":"")+'" data-action="switch-task" data-id="'+esc(w.id)+'" title="'+esc(w.title+(w.goal?" — "+w.goal:""))+'"><div class="t">'+taskName(i)+' · '+esc(w.title)+'</div><div class="m">'+(w.stage==="completed"?t("complete"):w.divisionConfirmed?(zh()?"进行中":"Working"):(zh()?"待确认分工":"Division pending"))+' · '+done+"/"+w.assignments.length+' '+(zh()?"已回填":"returned")+'</div></button>'}).join("")
+  var tags=w.assignments.map(function(a){var ac=account(a.accountId);return '<i>'+esc(ac?ac.name:a.accountId)+'</i>'}).join("");
+  return '<button class="task-item'+(w.id===activeId?" active":"")+'" data-action="switch-task" data-id="'+esc(w.id)+'"><div class="t">'+taskName(i)+' · '+esc(w.title)+'</div><div class="m">'+(w.stage==="completed"?t("complete"):w.divisionConfirmed?(zh()?"运行中":"Running"):(zh()?"等待执行":"Waiting"))+' · '+w.assignments.length+' Agent · '+done+"/"+w.assignments.length+'</div><span class="task-tip"><b>'+esc(w.title)+'</b><p>'+esc(w.goal||"")+'</p><p>'+w.assignments.length+(zh()?" 个 Agent 协同":" agents collaborating")+'</p><span class="tags">'+tags+'</span></span></button>'}).join("")
   +(inWork?"":'<button class="btn primary new-task" data-action="new-task">＋ '+t("newTask")+'</button>')}
 function accountCard(a){
  var known=a.usedPercent!==null&&a.usedPercent!==undefined&&a.usedPercent!=="";
@@ -229,9 +261,10 @@ function renderHome(){
  :'<div class="empty">'+(zh()?"还没有任务，点左边「新建任务」。":"No tasks yet.")+'</div>')+'</section></div></div>'}
 function nodeHTML(w,a,isFinal){
  var acc=account(a.accountId)||{name:a.accountId,connection:"prompt"};
- return '<button class="node'+(isFinal?" final":"")+'" data-node data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'" title="'+(zh()?"点击打开对应软件/网页":"Click to open app/web")+'">'+
- '<h4>'+esc(acc.name)+(isFinal?' · '+t("final"):"")+'</h4><div class="provider">'+roleLabel(a.role)+' · '+statusLabel(a.status)+'</div>'+
- '<div class="job">'+esc(a.brief)+'</div><div class="open-hint">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</div></button>'}
+ var icon=/chatgpt|gpt/i.test(acc.name)?"✎":/antigravity/i.test(acc.name)?"⌘":/sentu|muse/i.test(acc.name)?"◎":"◇";
+ return '<button class="node '+esc(a.status)+(isFinal?" final":"")+'" data-node data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'" title="'+(zh()?"点击打开对应软件/网页":"Click to open app/web")+'">'+
+ '<div class="layer"><span class="icon">'+icon+'</span><h4>'+esc(acc.name)+(isFinal?' · '+t("final"):"")+'</h4></div><div class="provider">'+roleLabel(a.role)+' · '+statusLabel(a.status)+'</div>'+
+ '<div class="job">'+esc(a.brief)+'</div><div class="out">'+(zh()?"输出：":"Output: ")+esc(a.result||a.brief)+'</div><div class="open-hint">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</div></button>'}
 function renderWork(){
  var w=workflow(activeId);
  if(!w){view="home";render();return}
@@ -245,7 +278,7 @@ function renderWork(){
  '<div class="back-col"><button class="btn back-arrow" data-action="back" data-tip="'+t("back")+'" aria-label="'+t("back")+'">←</button></div>'+
  '<aside class="card work-tasks"><h2 style="font-size:.92rem;margin:0 0 10px">'+t("tasks")+'</h2><div class="task-list">'+taskListHTML(true)+'</div>'+
  '<button class="btn primary new-task" data-action="new-task">＋ '+t("newTask")+'</button></aside>'+
- '<section class="card canvas"><div class="kicker">'+taskName(state.workflows.indexOf(w))+'</div><h2>'+esc(w.title)+'</h2>'+
+ '<section class="card canvas switching"><div class="online"><span>MULTI AGENT SYSTEM ONLINE</span><span>'+taskName(state.workflows.indexOf(w))+(zh()?" · 实时协作":" · Live collaboration")+'</span><span class="live">● '+(zh()?"正在协作":"Collaborating")+'</span></div><div class="kicker">'+taskName(state.workflows.indexOf(w))+'</div><h2>'+esc(w.title)+'</h2>'+
  '<div class="hint">'+(zh()?"点方框打开对应软件（优先）或网页版；做完回来把状态改成已回填。页面不能把软件画面嵌进来，也不会自动发送。":"Click a box to open its app (preferred) or web page. Mark returned when done.")+'</div>'+
  '<div class="flow" id="flow"><svg id="flowSvg" aria-hidden="true"></svg>'+
  rows.map(function(r,ri){return (ri?'<div class="wave-gap"></div>':"")+'<div class="wave-label">'+r.label+'</div><div class="wave-row" data-row="'+ri+'">'+r.items.map(function(a){return nodeHTML(w,a,a.id===lastId&&ri===rows.length-1)}).join("")+'</div>'}).join("")+
@@ -263,7 +296,10 @@ function drawLines(){
  for(var i=0;i<rows.length-1;i++){
   var from=[].slice.call(rows[i].querySelectorAll(".node")),to=[].slice.call(rows[i+1].querySelectorAll(".node"));
   from.forEach(function(f){to.forEach(function(tt){var a=center(f,false),b=center(tt,true),my=(a.y+b.y)/2;
-   paths+='<path d="M'+a.x+" "+a.y+" C "+a.x+" "+my+", "+b.x+" "+my+", "+b.x+" "+b.y+'"/>';})});
+   var st=f.classList.contains("done")?"done":f.classList.contains("skipped")?"skipped":f.classList.contains("doing")?"doing":"waiting";
+   var d="M"+a.x+" "+a.y+" C "+a.x+" "+my+", "+b.x+" "+my+", "+b.x+" "+b.y;
+   paths+='<path class="'+st+'" d="'+d+'"/>';
+   if(st==="doing")paths+='<circle r="3.2"><animateMotion dur="2.2s" repeatCount="indefinite" path="'+d+'"/></circle><circle r="2.2"><animateMotion dur="2.2s" begin="-1.1s" repeatCount="indefinite" path="'+d+'"/></circle>';})});
  }
  /* 同波并行：横向虚线感连接（用实线低透明） */
  svg.innerHTML=paths}
