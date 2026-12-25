@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>多 Agent 工作流</title>
+<style>
+:root{
+  --bg:#f4f4f1;--panel:rgba(255,255,255,.82);--panel2:#fff;--ink:#191a18;--muted:#6d7069;
+  --line:rgba(25,26,24,.11);--line2:rgba(25,26,24,.18);--accent:#b45a32;--accent-soft:rgba(180,90,50,.1);
+  --green:#0e7c66;--violet:#5558c9;--amber:#9a6a12;--red:#b42318;--shadow:0 18px 50px rgba(35,32,25,.08);
+  --radius:18px;--pad:18px;--gap:14px;--cols:4;--scale:16px;
+}
+@media(prefers-color-scheme:dark){:root{--bg:#101110;--panel:rgba(28,29,27,.86);--panel2:#1b1c1a;--ink:#f2f1ec;--muted:#a3a69e;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.18);--accent:#d98a5f;--accent-soft:rgba(217,138,95,.13);--green:#3cb598;--violet:#9a9ce8;--amber:#d9a441;--red:#ff8a7a;--shadow:0 18px 50px rgba(0,0,0,.28)}}
+html[data-theme=light]{--bg:#f4f4f1;--panel:rgba(255,255,255,.86);--panel2:#fff;--ink:#191a18;--muted:#6d7069;--line:rgba(25,26,24,.11);--line2:rgba(25,26,24,.18);--shadow:0 18px 50px rgba(35,32,25,.08)}
+html[data-theme=dark]{--bg:#101110;--panel:rgba(28,29,27,.9);--panel2:#1b1c1a;--ink:#f2f1ec;--muted:#a3a69e;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.18);--shadow:0 18px 50px rgba(0,0,0,.28)}
+*{box-sizing:border-box}html{font-size:var(--scale);scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:
+ radial-gradient(760px 420px at 12% -8%,var(--accent-soft),transparent 62%),
+ radial-gradient(680px 420px at 92% 0,rgba(85,88,201,.08),transparent 60%),var(--bg);
+ font-family:"Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.55;
+ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button,input,select,summary{min-height:36px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{width:min(1180px,calc(100% - 32px));margin:0 auto}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 0}.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.mark{width:30px;height:30px;border:1px solid var(--line2);border-radius:9px;display:grid;place-items:center;font-size:.72rem;font-weight:700;letter-spacing:.04em;background:var(--panel)}
+h1{font-size:.98rem;margin:0;letter-spacing:.01em;white-space:nowrap}.sub{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.btn{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:7px 13px;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--accent);color:var(--accent)}.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary:hover{opacity:.88;color:var(--bg)}.btn.small{min-height:32px;padding:4px 10px;font-size:.76rem}.btn.icon{width:38px;padding:0;font-size:1.05rem}
+.btn:disabled{opacity:.42;cursor:not-allowed}.btn.danger:hover{color:var(--red);border-color:var(--red)}
+main{padding:26px 0 56px}.intro{display:grid;grid-template-columns:1.35fr .65fr;gap:var(--gap);align-items:stretch;margin-bottom:22px}
+.intro-main,.boundary,.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.intro-main{padding:24px}.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.intro h2{font-size:clamp(1.55rem,3.4vw,2.45rem);line-height:1.18;letter-spacing:-.035em;margin:8px 0 10px;max-width:720px}
+.intro p{margin:0;color:var(--muted);max-width:720px}.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.stat{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.78rem;background:var(--panel2)}.stat b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.boundary{padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}.boundary h3{margin:0 0 6px;font-size:.95rem}.boundary p{font-size:.84rem;color:var(--muted);margin:0}
+.data-actions{display:flex;flex-wrap:wrap;gap:8px}.hint{font-size:.74rem;color:var(--muted)}
+section{margin-top:26px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:12px}
+.section-head h2{font-size:1.08rem;margin:0;letter-spacing:-.01em}.section-head p{margin:2px 0 0;color:var(--muted);font-size:.82rem}
+.accounts{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--gap)}
+.card{padding:var(--pad)}.account{display:flex;flex-direction:column;gap:12px;min-height:218px}
+.account-top{display:flex;align-items:flex-start;gap:10px}.avatar img{width:24px;height:24px;border-radius:7px;display:block}
+.avatar{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:.78rem;background:var(--accent-soft);color:var(--accent);flex:none}
+.account h3{font-size:.96rem;margin:0;line-height:1.3}.provider{font-size:.76rem;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:.7rem;color:var(--muted);white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}.dot.on{background:var(--green)}.dot.off{background:var(--muted)}
+.quota-num{display:flex;align-items:baseline;gap:8px}.quota-num strong{font-size:1.7rem;letter-spacing:-.04em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.quota-num span,.meta{font-size:.78rem;color:var(--muted)}.meter{height:5px;background:var(--line);border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.meter.unknown{background:repeating-linear-gradient(90deg,var(--line2) 0 8px,transparent 8px 14px)}
+.account .role{font-size:.82rem;color:var(--muted);margin:0}.account .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.workflow{padding:0;overflow:hidden;margin-bottom:var(--gap)}.workflow-inner{padding:var(--pad)}
+.req-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.kicker{font-size:.72rem;color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.workflow h3{font-size:1.28rem;line-height:1.3;margin:5px 0 10px;letter-spacing:-.02em}.req-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.req-grid p{margin:0;font-size:.88rem;color:var(--muted)}.req-grid b{color:var(--ink)}
+.divider{height:1px;background:var(--line);margin:18px 0}.participant-summary{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.summary-note{font-size:.82rem;color:var(--muted)}.summary-note.warn{color:var(--amber);font-weight:650}.summary-note.ok{color:var(--green);font-weight:650}
+.assignments{display:grid;gap:10px}.assignment{border:1px solid var(--line);border-radius:15px;background:var(--panel2);overflow:hidden}
+.assignment-head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px 15px}
+.assignment h4{margin:0;font-size:.95rem}.brief{margin:3px 0 0;color:var(--muted);font-size:.84rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.badge{font-size:.7rem;border:1px solid var(--line);padding:3px 8px;border-radius:999px;color:var(--muted);white-space:nowrap}
+.badge.doing{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}.badge.done{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,transparent)}
+.badge.not_started{color:var(--red);border-color:color-mix(in srgb,var(--red) 38%,transparent)}.badge.skipped{color:var(--violet)}
+.assignment details{border-top:1px solid var(--line)}.assignment summary{cursor:pointer;padding:10px 15px;font-size:.82rem;font-weight:650;color:var(--muted);display:flex;align-items:center}
+.detail{padding:0 15px 15px;display:grid;gap:12px}.prompt{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px;font-size:.8rem;line-height:1.65;max-height:300px;overflow:auto}
+.result{background:var(--accent-soft);border-radius:12px;padding:12px;font-size:.85rem;white-space:pre-wrap}.result:empty{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.workflow-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:14px var(--pad);background:color-mix(in srgb,var(--panel2) 72%,transparent)}
+.gate{font-size:.82rem;color:var(--muted);max-width:760px}.empty{padding:34px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:var(--radius)}
+.overlay{position:fixed;inset:0;background:rgba(10,10,9,.46);backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;padding:18px}
+.overlay.open{display:flex}.modal{width:min(760px,100%);max-height:min(90vh,920px);overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.28);padding:22px}
+.modal.wide{width:min(900px,100%)}.modal-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}
+.modal h2{margin:0;font-size:1.25rem;letter-spacing:-.02em}.modal-head p{margin:4px 0 0;color:var(--muted);font-size:.84rem}
+.form{display:grid;gap:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px}.field label{font-size:.8rem;font-weight:650}
+.field small{color:var(--muted);font-weight:400}input,select,textarea{width:100%;border:1px solid var(--line2);background:var(--bg);border-radius:11px;padding:9px 11px}
+textarea{min-height:92px;resize:vertical}textarea.tall{min-height:190px}.modal-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
+.drawer{position:fixed;top:0;right:0;height:100dvh;width:min(390px,92vw);z-index:60;background:var(--panel2);border-left:1px solid var(--line2);box-shadow:-24px 0 70px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .24s ease;padding:22px;overflow:auto}
+.drawer.open{transform:none}.scrim{position:fixed;inset:0;background:rgba(10,10,9,.34);z-index:55;display:none}.scrim.open{display:block}
+.setting{padding:16px 0;border-bottom:1px solid var(--line)}.setting h3{font-size:.88rem;margin:0 0 10px}.seg{display:flex;flex-wrap:wrap;gap:7px}
+.seg button,.swatch{border:1px solid var(--line2);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:.8rem}.seg button.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:700}
+.swatch{width:38px;height:38px;padding:0;border-radius:50%}.swatch.active{outline:2px solid var(--ink);outline-offset:3px}
+input[type=range]{padding:0}.check{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.check input{width:18px;height:18px;min-height:18px;accent-color:var(--accent)}.steps{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap}
+.step{flex:1;min-width:130px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:.8rem;color:var(--muted)}.step.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:700}
+.analysis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.analysis div{border:1px solid var(--line);border-radius:13px;padding:12px}.analysis b{display:block;font-size:.76rem;color:var(--muted)}.analysis span{font-weight:700}
+.subtask{display:grid;grid-template-columns:1fr minmax(180px,.55fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:12px}
+.subtask p{margin:2px 0 0;color:var(--muted);font-size:.78rem}.wave-title{font-size:.82rem;font-weight:750;margin:16px 0 8px}.wave-title:first-child{margin-top:0}
+.toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:80;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:.84rem;box-shadow:0 16px 44px rgba(0,0,0,.24);transition:.22s;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}.spin{animation:spin .65s linear}@keyframes spin{to{transform:rotate(360deg)}}
+.layout{display:grid;grid-template-columns:var(--rail-w,236px) 10px minmax(0,1fr);gap:4px;align-items:start}
+.divider-bar{position:sticky;top:76px;height:calc(100vh - 96px);cursor:col-resize;display:flex;justify-content:center;touch-action:none;border-radius:6px}
+.divider-bar::before{content:'';width:2px;height:100%;background:var(--line);border-radius:2px;transition:background .15s}
+.divider-bar:hover::before,.divider-bar.dragging::before{background:var(--accent);width:3px}
+body.dragging-rail{cursor:col-resize;user-select:none}
+.task-rail{position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;max-height:calc(100vh - 96px);overflow:auto}
+.task-rail h2{font-size:.92rem;margin:0}.task-rail .rail-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.task-rail .rail-hint{font-size:.72rem;color:var(--muted);margin:0 0 10px;line-height:1.5}
+.task-item{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:12px;padding:9px 10px;cursor:pointer;color:var(--ink);font:inherit}
+.task-item:hover{background:var(--accent-soft)}.task-item.active{border-color:var(--accent);background:var(--accent-soft)}
+.task-item .task-title{display:flex;gap:7px;align-items:flex-start;font-size:.84rem;font-weight:700;line-height:1.4}
+.task-item .task-meta{font-size:.72rem;color:var(--muted);margin:3px 0 0 15px;line-height:1.5}
+.task-branches{margin:4px 0 8px 15px;border-left:1px dashed var(--line);padding-left:9px;display:grid;gap:2px}
+.branch{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:4px 6px;cursor:pointer;color:var(--muted);font:inherit;font-size:.74rem}
+.branch:hover{background:var(--accent-soft);color:var(--ink)}
+.foot-btns{display:flex;gap:6px;flex:none}.check-note{font-size:.72rem;margin-top:4px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.divider-bar{display:none}.task-rail{position:static;max-height:none}.task-list{display:flex;overflow-x:auto;gap:8px}.task-item{min-width:200px}.task-branches{display:none}}
+@media(max-width:1100px){.accounts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.intro{grid-template-columns:1fr}.req-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.wrap{width:calc(100% - 24px)}.sub,.mark{display:none}.brand{gap:7px}h1{font-size:.82rem}.bar{gap:6px}.bar .btn{padding:7px 9px}.bar .new-label{display:none}#refreshBtn [data-i18n]{display:none}
+ main{padding-top:18px}.intro-main{padding:19px}.accounts{grid-template-columns:1fr}.account{min-height:0}.assignment-head{grid-template-columns:auto 1fr}.badges{grid-column:2;justify-content:flex-start}
+ .grid2,.analysis,.subtask{grid-template-columns:1fr}.modal{padding:18px;border-radius:18px}.overlay{padding:10px;align-items:flex-end}.section-head{align-items:flex-start}
+ .workflow h3{font-size:1.12rem}.actions .btn{flex:1}.data-actions .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><div class="mark">MA</div><div><h1 id="brandTitle">多 Agent 工作流</h1><div class="sub" id="brandSub">sen 的派活台 · 同时协同</div></div></div>
+  <button class="btn" id="refreshBtn" type="button"><span id="refreshIcon">↻</span><span data-i18n="refresh">刷新</span></button>
+  <button class="btn primary" id="newBtn" type="button">＋ <span class="new-label" data-i18n="newWorkflow">新建工作流</span></button>
+  <button class="btn icon" id="gearBtn" type="button" aria-label="设置">⚙</button>
+</div></header>
+
+<main class="wrap" id="home">
+<div class="layout">
+<aside class="task-rail" id="taskRail" aria-label="任务栏"></aside>
+<div class="divider-bar" id="railDivider" title="拖动调整任务栏宽度，双击恢复默认" role="separator" aria-orientation="vertical"></div>
+<div class="layout-main">
+  <div class="intro">
+    <div class="intro-main">
+      <div class="eyebrow" data-i18n="parallelEyebrow">Parallel, not relay</div>
+      <h2 data-i18n="hero">同一件工作，几个 AI 同时开工。</h2>
+      <p data-i18n="heroText">先确认参与者和分工，再把第一波子任务同时派出去；审查与整合等前置结果回来后进行。谁没参与、谁没回填，一眼看清。</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <aside class="boundary">
+      <div><h3 data-i18n="boundaryTitle">网页能做到哪一步</h3><p data-i18n="boundaryText">它能拆任务、分工、复制提示词并打开官方网页；不能控制电脑软件，也不能替你在外部 AI 里自动发送。粘贴发送后，把结果贴回来即可。</p></div>
+      <div>
+        <div class="data-actions">
+          <button class="btn small" id="exportBtn" type="button" data-i18n="export">导出 JSON</button>
+          <button class="btn small" id="importBtn" type="button" data-i18n="import">导入 JSON</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <div class="hint" style="margin-top:8px" data-i18n="dataHint">修改会自动保存在此浏览器；导出 JSON 仅用于备份/迁移。</div>
+      </div>
+    </aside>
+  </div>
+  <div id="sections"></div>
+</div>
+</div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="设置"></aside>
+<div class="overlay" id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var uid=function(p){return p+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)};
+var clone=function(v){return JSON.parse(JSON.stringify(v))};
+
+var I18N={
+zh:{refresh:"刷新",newWorkflow:"新建工作流",parallelEyebrow:"并行协同 · 不是排队传话",hero:"同一件工作，几个 AI 同时开工。",heroText:"先确认参与者和分工，再把第一波子任务同时派出去；审查与整合等前置结果回来后进行。谁没参与、谁没回填，一眼看清。",boundaryTitle:"网页能做到哪一步",boundaryText:"它能拆任务、分工、复制提示词并打开官方网页；不能控制电脑软件，也不能替你在外部 AI 里自动发送。粘贴发送后，把结果贴回来即可。",export:"导出 JSON",import:"导入 JSON",dataHint:"修改会自动保存在此浏览器；导出 JSON 仅用于备份/迁移。",accounts:"账号与额度",accountsHint:"额度为手动记录；“未知”只是还没填，不代表账号坏了。",addAccount:"加账号",workflows:"工作流",workflowsHint:"分工确认后才能派活；全部回填或明确跳过后才能完成。",edit:"编辑",remaining:"剩余",unknown:"额度未知",used:"已用",mainRequirement:"主要求",goal:"目标",acceptance:"验收",participants:"个 Agent 参与",returned:"已回填",skippedShort:"已跳过",notParticipated:"未参与",allReturned:"参与者已全部回填或跳过",prompt:"详细提示词与结果",copyPrompt:"复制提示词",dispatchChatGPT:"复制并打开 ChatGPT 客户端",dispatchAntigravity:"发送到 Antigravity 客户端",dispatchSentu:"复制给 sentu",editAssignment:"编辑分工与结果",result:"结果",link:"成果链接",noResult:"还没有回填结果。",complete:"标记整件完成",reopen:"重新打开",delete:"删除",settings:"设置",language:"语言",theme:"主题",system:"跟随系统",light:"浅色",dark:"深色",accent:"强调色",scale:"界面大小",density:"密度",compact:"紧凑",comfortable:"舒展",columns:"账号列数",layout:"板块",showAccounts:"显示账号额度",showWorkflows:"显示工作流",swap:"交换板块顺序",close:"关闭",save:"保存",cancel:"取消",back:"上一步",next:"下一步",confirmCreate:"确认分工并创建",step1:"1 输入主要求",step2:"2 选人并分配",step3:"3 确认分工",wave1:"第一波 · 可同时开工",wave2:"第二波 · 等前置结果",waveMixed:"第一/二波混合",uncertain:"不确定，请你选",recommended:"推荐",refreshed:"已刷新页面数据；外部额度仍需手动记录",copied:"提示词已复制",opened:"提示词已复制，粘贴到打开的页面发送即可",popupBlocked:"提示词已复制，但浏览器拦截了弹窗；请允许弹窗后重试",saveFailed:"浏览器本地保存失败（可能已禁用或空间不足），请及时导出 JSON 备份",invalidLink:"成果链接需以 http:// 或 https:// 开头",confirmReset:"确定恢复初始看板？当前所有本地修改都会被覆盖。",confirmDeleteWorkflow:"确定删除这个工作流？删除后无法撤销。",confirmDeleteAccount:"确定删除这个账号？各工作流中分给它的子任务也会一并移除。",connConnected:"已连接",connPrompt:"未直连 · 提示词派发",connReserved:"待接入",saved:"已保存",exported:"JSON 已导出",imported:"看板已导入",invalid:"这个 JSON 不是可识别的看板数据",gate:"还有参与 Agent 没回填，不能算完成。sentu 一个人做完也只是草稿。",readyGate:"全部参与者已回填或明确跳过，可以标记完成。",completed:"已完成",doing:"进行中",confirming:"待确认分工"},
+en:{refresh:"Refresh",newWorkflow:"New workflow",parallelEyebrow:"Parallel, not relay",hero:"One job. Several AIs working at once.",heroText:"Confirm participants and division first, dispatch the first wave together, then review and integrate when results return. Missing participants stay visible.",boundaryTitle:"What this webpage can do",boundaryText:"It can split work, assign owners, copy prompts, and open official web pages. It cannot control desktop apps or auto-send inside another AI. Paste, send, then bring the result back.",export:"Export JSON",import:"Import JSON",dataHint:"Edits save automatically in this browser; export JSON only for backup or migration.",accounts:"Accounts & quota",accountsHint:"Quota is recorded manually. Unknown only means not filled in yet.",addAccount:"Add account",workflows:"Workflows",workflowsHint:"Confirm the division before dispatch. Completion requires every return or explicit skip.",edit:"Edit",remaining:"remaining",unknown:"Quota unknown",used:"used",mainRequirement:"Main requirement",goal:"Goal",acceptance:"Acceptance",participants:"agents participating",returned:"returned",skippedShort:"skipped",notParticipated:"not participated",allReturned:"All participants returned or were skipped",prompt:"Detailed prompt & result",copyPrompt:"Copy prompt",dispatchChatGPT:"Copy & open ChatGPT app",dispatchAntigravity:"Send to Antigravity app",dispatchSentu:"Copy for sentu",editAssignment:"Edit division & result",result:"Result",link:"Result link",noResult:"No result returned yet.",complete:"Mark complete",reopen:"Reopen",delete:"Delete",settings:"Settings",language:"Language",theme:"Theme",system:"System",light:"Light",dark:"Dark",accent:"Accent",scale:"Interface size",density:"Density",compact:"Compact",comfortable:"Comfortable",columns:"Account columns",layout:"Sections",showAccounts:"Show accounts",showWorkflows:"Show workflows",swap:"Swap section order",close:"Close",save:"Save",cancel:"Cancel",back:"Back",next:"Next",confirmCreate:"Confirm division & create",step1:"1 Requirement",step2:"2 Assign",step3:"3 Confirm",wave1:"Wave 1 · Start together",wave2:"Wave 2 · Wait for inputs",waveMixed:"Wave 1 & 2 mixed",uncertain:"Uncertain — you choose",recommended:"Recommended",refreshed:"Page refreshed; external quota is still manual",copied:"Prompt copied",opened:"Prompt copied — paste it into the opened page",popupBlocked:"Prompt copied, but the browser blocked the popup. Allow popups and try again.",saveFailed:"Browser local storage failed. Export JSON to back up your changes.",invalidLink:"Result link must start with http:// or https://",confirmReset:"Reset board to defaults? All current local changes will be overwritten.",confirmDeleteWorkflow:"Delete this workflow? This cannot be undone.",confirmDeleteAccount:"Delete this account? Its assignments in existing workflows will also be removed.",connConnected:"Connected",connPrompt:"Manual · prompt dispatch",connReserved:"Reserved",saved:"Saved",exported:"JSON exported",imported:"Board imported",invalid:"This JSON is not recognizable board data",gate:"Some participating agents have not returned yet, so this cannot count as complete.",readyGate:"Everyone returned or was explicitly skipped. It can be completed.",completed:"Completed",doing:"In progress",confirming:"Division pending"}
+};
+var STATUS={not_started:{zh:"未参与",en:"Not started"},doing:{zh:"进行中",en:"Working"},done:{zh:"已回填",en:"Returned"},blocked:{zh:"卡住",en:"Blocked"},skipped:{zh:"已跳过",en:"Skipped"}};
+var ROLES={lead:{zh:"主做",en:"Lead"},parallel:{zh:"并行方案",en:"Parallel"},review:{zh:"审查",en:"Review"},integrate:{zh:"汇总整合",en:"Integrate"},support:{zh:"协作",en:"Support"}};
+
+function seed(){return {
+ settings:{lang:"zh",theme:"system",accent:"#b45a32",scale:16,density:"comfortable",columns:4,order:["workflows","accounts"],showAccounts:true,showWorkflows:true},
+ accounts:[
+  {id:"sentu",name:"sentu",provider:"Muse",plan:"免费版",connection:"connected",connectionLabel:"已连接",usedPercent:10,reset:"2026-12-31 08:59 重置（香港时间）",role:"查资料 · 做文件 · 生图生视频 · 汇总整合",note:"每周免费额度已用约 10%；额外额度还剩 10 亿 token。2026-12-25 核对，之后手动更新。",initials:"SE"},
+  {id:"chatgpt",name:"ChatGPT 免费版",provider:"ChatGPT",plan:"免费版",connection:"prompt",connectionLabel:"未直连 · 提示词派发",usedPercent:null,reset:"每天重置（具体时间未知）",role:"标题钩子 · 文案备选 · 日常问答 · 翻译",note:"具体额度未知。不会自动登录读取；看到变化时手动记一下。不要填写密码、Cookie 或 API Key。",initials:"GP"},
+  {id:"antigravity",name:"Antigravity 免费版",provider:"Antigravity",plan:"免费版",connection:"prompt",connectionLabel:"未直连 · 提示词派发",usedPercent:null,reset:"每周重置（具体时间未知）",role:"编程 · 改项目 · 审查挑错（就是“反重力”）",note:"具体额度未知；每周共用一个额度池。不会自动登录读取；看到变化时手动记一下。",initials:"AG"},
+  {id:"muse-account-2",name:"Muse 账号 2",provider:"Muse",plan:"待接入",connection:"reserved",connectionLabel:"待接入",usedPercent:null,reset:"接入后再记录",role:"预留位，接入后可参与分工",note:"还没有接入。现在不能派活，也不要在这里填写任何账号凭据。",initials:"M2"}
+ ],
+ workflows:[{
+  id:"promo-video",title:"宣传《多 Agent 工作流》短视频",stage:"doing",divisionConfirmed:true,
+  goal:"学习网上高播放 AI 智能体视频的钩子与结构，做一条竖屏宣传视频，介绍用户设计的简洁高级小界面、把同一件任务分发给不同 AI 账号分工合作、查看额度与刷新，并引导观众也用上这套办法。",
+  acceptance:"前 2 秒有强钩子；15 秒左右讲清痛点、分工、额度、结果；画面简洁高级不廉价；有字幕/口播要点；交付视频文件、标题、发布文案和评论区引导；不夸大为全自动控制外部账号。",
+  assignments:[
+   {id:"a-sentu",accountId:"sentu",role:"lead",wave:1,status:"doing",brief:"研究高播放套路、写脚本、生成视频草稿，最后汇总各方意见改第二版",result:"第一版 15 秒竖屏草稿已生成。标题草案：《别再让一个 AI 干所有活了，我给三个 AI 排了班》。这只是草稿；ChatGPT 与 Antigravity 回填后，再汇总改第二版。",link:"",customPrompt:""},
+   {id:"a-chatgpt",accountId:"chatgpt",role:"parallel",wave:1,status:"not_started",brief:"出标题、开头钩子与发布文案备选",result:"",link:"",customPrompt:""},
+   {id:"a-antigravity",accountId:"antigravity",role:"review",wave:2,status:"not_started",brief:"审查脚本与画面问题，给出具体修改清单",result:"",link:"",customPrompt:""}
+  ]
+ }]
+}}
+var STORAGE_KEY="multi-agent-workflow-board-v1";
+function loadState(){
+ try{
+  var raw=window.localStorage.getItem(STORAGE_KEY);
+  if(!raw)return null;
+  var data=JSON.parse(raw),next=data&&data.state?data.state:data;
+  if(!next||!Array.isArray(next.accounts)||!Array.isArray(next.workflows))return null;
+  next.settings=Object.assign(seed().settings,next.settings||{});
+  if(!Array.isArray(next.settings.order)||!next.settings.order.length)next.settings.order=["workflows","accounts"];
+  return next;
+ }catch(e){return null}
+}
+var state=loadState()||seed();
+var persistWarned=false;
+var openDetails={};
+function persist(){
+ try{window.localStorage.setItem(STORAGE_KEY,JSON.stringify(state));persistWarned=false;return true}
+ catch(e){if(!persistWarned){persistWarned=true;setTimeout(function(){toast(t("saveFailed"))},0)}return false}
+}
+function t(k){return (I18N[state.settings.lang]||I18N.zh)[k]||k}
+function connectionLabelFor(conn){return conn==="connected"?t("connConnected"):conn==="prompt"?t("connPrompt"):t("connReserved")}
+function safeUrl(u){return typeof u==="string"&&/^https?:\/\//i.test(u.trim())?u.trim():""}
+function dispatchUrlFor(acc){
+ if(!acc||acc.connection!=="prompt")return null;
+ var key=(acc.id||"")+" "+(acc.provider||"")+" "+(acc.name||"");
+ if(acc.id==="chatgpt"||/chatgpt|openai/i.test(key))return {url:"https://chatgpt.com/",labelKey:"dispatchChatGPT"};
+ if(acc.id==="antigravity"||/antigravity|反重力/i.test(key))return {url:"https://antigravity.google/",labelKey:"dispatchAntigravity"};
+ return null;
+}
+function clientUrlFor(acc,prompt){
+ if(!acc||acc.connection!=="prompt")return null;
+ var key=(acc.id||"")+" "+(acc.provider||"")+" "+(acc.name||"");
+ if(acc.id==="chatgpt"||/chatgpt|openai/i.test(key))return "codex://";
+ if(acc.id==="antigravity"||/antigravity|反重力/i.test(key))return "antigravity://chat?prompt="+encodeURIComponent((prompt||"").slice(0,1500));
+ return null;
+}
+function openClient(acc,prompt,onResult){
+ var url=clientUrlFor(acc,prompt);if(!url){onResult(false);return}
+ var done=false;
+ function finish(ok){if(done)return;done=true;window.removeEventListener("blur",onBlur);document.removeEventListener("visibilitychange",onVis);onResult(ok)}
+ function onBlur(){finish(true)}
+ function onVis(){if(document.visibilityState==="hidden")finish(true)}
+ window.addEventListener("blur",onBlur);document.addEventListener("visibilitychange",onVis);
+ window.location.href=url;
+ setTimeout(function(){finish(false)},2200);
+}
+function waveLabelFor(wave){return wave==="mixed"?t("waveMixed"):wave===1?t("wave1"):t("wave2")}
+function account(id){return state.accounts.filter(function(a){return a.id===id})[0]}
+function workflow(id){return state.workflows.filter(function(w){return w.id===id})[0]}
+function assignment(wid,aid){var w=workflow(wid);return w?w.assignments.filter(function(a){return a.id===aid})[0]:null}
+function toast(msg){var el=$("#toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(function(){el.classList.remove("show")},2600)}
+function statusLabel(s){return STATUS[s][state.settings.lang]}
+function roleLabel(r){return (ROLES[r]||ROLES.support)[state.settings.lang]}
+
+function promptFor(w,a){
+ if(a.customPrompt&&a.customPrompt.trim())return a.customPrompt;
+ var acc=account(a.accountId),name=acc?acc.name:a.accountId;
+ if(state.settings.lang==="en"){
+  var enRoleText={lead:"You are the lead: produce a deliverable draft and note which inputs you are still waiting on.",parallel:"You are a parallel option: provide an independent complete alternative without assuming what others will do, noting trade-offs.",review:"You are the reviewer: list concrete issues and a prioritized fix list. Do not rewrite everything.",integrate:"You are the integrator: merge everyone's returned outputs into a final version and highlight conflicts/trade-offs.",support:"You are supporting: complete only your assigned subtask clearly."}[a.role]||"";
+  var enWave=a.wave==="mixed"?"Mixed waves: start Wave 1 items in parallel now, and wait for prerequisites before Wave 2 integration/review.":a.wave===1?"Wave 1: start together with other agents right away without waiting or taking over others' parts.":"Wave 2: state clearly what prerequisite outputs you need, or proceed directly if inputs are sufficient.";
+  return "[Main requirement] "+w.title+"\n[Goal] "+w.goal+"\n[Acceptance] "+w.acceptance+"\n\n[Your task] "+a.brief+"\n[Role] "+roleLabel(a.role)+". "+enRoleText+"\n[Wave] "+enWave+"\n\n[Workflow]\n1. Do only your assigned part in parallel.\n2. Self-check against the acceptance criteria before replying.\n3. Give the result first, then end with a one-sentence summary for logging back to the board.\n\n[Requirements] Reply in English; conclusion first; explicitly mark anything uncertain instead of guessing. (For "+name+")";
+ }
+ var roleText={lead:"你是主做：真正产出可交付结果，并说明还等哪些人的输入。",parallel:"你是并行方案：独立给出完整备选，不要假设别人怎么做，写清思路和取舍。",review:"你是审查：只挑问题并给具体修改清单，按严重程度排序，不要重写全部内容。",integrate:"你是汇总整合：等各方结果回来后合并成最终版，指出冲突和取舍。",support:"你是协作方：只完成分给你的子任务，并把结果写清。"}[a.role]||"";
+ var zhWave=a.wave==="mixed"?"第一/二波混合：第一波任务现在就并行开工；涉及审查或整合的部分等前置结果回来后再做。":a.wave===1?"第一波：和其他 Agent 同时开工，不要等别人，也不要包办别人的部分。":"第二波：需要前置结果时，明确写出你等什么；已有材料足够时直接做。";
+ return "【主要求】"+w.title+"\n【目标】"+w.goal+"\n【验收】"+w.acceptance+"\n\n【你负责】"+a.brief+"\n【角色】"+roleLabel(a.role)+"。"+roleText+"\n【波次】"+zhWave+"\n\n【工作流程】\n1. 只做你负责的部分，和其他人并行推进。\n2. 交之前按验收标准自查。\n3. 先给结果本身，最后一句话总结你做了什么，方便记回看板。\n\n【要求】用中文回复；结论先行；不确定的地方明确说不确定，不要编造。（这段是发给 "+name+" 的）";
+}
+
+function applySettings(){
+ var s=state.settings,root=document.documentElement;
+ root.lang=s.lang==="en"?"en":"zh-CN";
+ if(s.theme==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",s.theme);
+ root.style.setProperty("--accent",s.accent);
+ root.style.setProperty("--accent-soft",s.accent+"22");
+ root.style.setProperty("--scale",s.scale+"px");
+ root.style.setProperty("--cols",s.columns);
+ root.style.setProperty("--pad",s.density==="compact"?"13px":"18px");
+ root.style.setProperty("--gap",s.density==="compact"?"10px":"14px");
+ $$("[data-i18n]").forEach(function(el){el.textContent=t(el.getAttribute("data-i18n"))});
+ $("#brandTitle").textContent=s.lang==="en"?"Multi-Agent Workflow":"多 Agent 工作流";
+ $("#brandSub").textContent=s.lang==="en"?"sen's dispatch desk · parallel work":"sen 的派活台 · 同时协同";
+ $("#gearBtn").setAttribute("aria-label",t("settings"));
+}
+function renderStats(){
+ var active=state.workflows.filter(function(w){return w.stage!=="completed"}).length;
+ var waiting=0,done=0,skipped=0,total=0;
+ state.workflows.forEach(function(w){w.assignments.forEach(function(a){total++;if(a.status==="not_started")waiting++;if(a.status==="done")done++;if(a.status==="skipped")skipped++})});
+ var zh=state.settings.lang==="zh";
+ $("#stats").innerHTML='<span class="stat"><b>'+state.accounts.length+'</b> '+(zh?"个账号":"accounts")+'</span><span class="stat"><b>'+active+'</b> '+(zh?"件进行中":"active jobs")+'</span><span class="stat"><b>'+waiting+'</b> '+(zh?"位 Agent 未参与":"agents not started")+'</span><span class="stat"><b>'+done+"/"+total+'</b> '+(zh?"已回填":"returned")+(skipped?' · '+skipped+' '+t("skippedShort"):"")+'</span>';
+}
+function iconFor(a){
+ if(!a)return "AI";
+ var key=(a.id||"")+" "+(a.provider||"")+" "+(a.name||"");
+ var src="";
+ if(a.id==="chatgpt"||/chatgpt|openai/i.test(key))src="https://chatgpt.com/favicon.ico";
+ else if(a.id==="antigravity"||/antigravity|反重力/i.test(key))src="https://antigravity.google/favicon.ico";
+ else if(/muse|sentu/i.test(key))src="https://muse.ai/favicon.ico";
+ var ini=esc(a.initials||(a.name||"AI").slice(0,2).toUpperCase());
+ if(!src)return ini;
+ return '<img src="'+src+'" alt="" data-ini="'+ini+'" onerror="this.outerHTML=this.dataset.ini">';
+}
+function accountCard(a){
+ var known=a.usedPercent!==null&&a.usedPercent!==undefined&&a.usedPercent!=="";
+ var used=known?Math.max(0,Math.min(100,Number(a.usedPercent))):null;
+ var dot=a.connection==="connected"?"on":a.connection==="prompt"?"":"off";
+ return '<article class="card account"><div class="account-top"><div class="avatar">'+iconFor(a)+'</div><div style="min-width:0"><h3>'+esc(a.name)+'</h3><div class="provider">'+esc(a.provider)+(a.plan?" · "+esc(a.plan):"")+'</div></div></div>'+
+ '<div><span class="pill"><i class="dot '+dot+'"></i>'+esc(connectionLabelFor(a.connection))+'</span></div>'+
+ (known?'<div><div class="quota-num"><strong>'+(100-used)+'%</strong><span>'+t("remaining")+' · '+t("used")+' '+used+'%</span></div><div class="meter"><i style="width:'+used+'%"></i></div></div>'
+       :'<div><div class="quota-num"><strong style="font-size:1.15rem">'+t("unknown")+'</strong></div><div class="meter unknown"></div></div>')+
+ '<p class="role">'+esc(a.role||"")+'</p><div class="meta">'+esc(a.reset||"")+(a.note?'<br>'+esc(a.note):"")+'</div>'+
+ (a.lastCheck?'<div class="check-note">'+(a.lastCheck.ok?'🟢 ':'🔴 ')+esc(a.lastCheck.text)+' · '+esc(a.lastCheck.time)+'</div>':"")+
+ '<div class="foot"><span class="meta">'+(a.connection==="connected"?(state.settings.lang==="zh"?"聊天里直接安排":"Assign in chat"):a.connection==="prompt"?(state.settings.lang==="zh"?"复制提示词派发":"Prompt dispatch"):(state.settings.lang==="zh"?"暂不能派活":"Not ready"))+'</span><span class="foot-btns">'+(a.connection==="prompt"?'<button class="btn small" data-action="connect-web" data-id="'+esc(a.id)+'">'+(state.settings.lang==="zh"?"网页版":"Web")+'</button>':"")+'<button class="btn small" data-action="connect-account" data-id="'+esc(a.id)+'">'+(state.settings.lang==="zh"?"连接":"Connect")+'</button><button class="btn small" data-action="edit-account" data-id="'+esc(a.id)+'">'+t("edit")+'</button></span></div></article>';
+}
+function assignmentCard(w,a){
+ var acc=account(a.accountId)||{name:a.accountId,initials:"AI",connection:"prompt"};
+ var disp=dispatchUrlFor(acc);
+ var dispatch="";
+ if(disp)dispatch='<button class="btn small primary" data-action="dispatch" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t(disp.labelKey)+' ↗</button>';
+ else if(acc.connection==="connected")dispatch='<button class="btn small" data-action="copy" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("dispatchSentu")+'</button>';
+ var dkey=w.id+"::"+a.id,safeLink=safeUrl(a.link);
+ return '<article class="assignment"><div class="assignment-head"><div class="avatar">'+iconFor(acc)+'</div><div><h4>'+esc(acc.name)+' <span style="color:var(--muted);font-weight:500">· '+esc(roleLabel(a.role))+'</span></h4><p class="brief">'+esc(a.brief)+'</p></div>'+
+ '<div class="badges"><span class="badge">'+waveLabelFor(a.wave)+'</span><span class="badge '+esc(a.status)+'">'+statusLabel(a.status)+'</span></div></div>'+
+ '<details data-detail-key="'+esc(dkey)+'" '+(openDetails[dkey]?"open":"")+'><summary>'+t("prompt")+'</summary><div class="detail"><div class="prompt">'+esc(promptFor(w,a))+'</div>'+
+ (a.result?'<div><div class="kicker">'+t("result")+'</div><div class="result">'+esc(a.result)+'</div></div>':'<div class="hint">'+t("noResult")+'</div>')+
+ (safeLink?'<div class="hint">'+t("link")+'：<a href="'+esc(safeLink)+'" target="_blank" rel="noopener">'+esc(safeLink)+'</a></div>':"")+
+ '<div class="actions"><button class="btn small" data-action="copy" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("copyPrompt")+'</button>'+dispatch+'<button class="btn small" data-action="edit-assignment" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("editAssignment")+'</button></div></div></details></article>';
+}
+function workflowCard(w){
+ var total=w.assignments.length;
+ var doneCount=w.assignments.filter(function(a){return a.status==="done"}).length;
+ var skippedCount=w.assignments.filter(function(a){return a.status==="skipped"}).length;
+ var resolved=doneCount+skippedCount;
+ var missing=w.assignments.filter(function(a){return a.status==="not_started"}).map(function(a){var x=account(a.accountId);return x?x.name:a.accountId});
+ var canComplete=total>0&&resolved===total;
+ var stage=w.stage==="completed"?t("completed"):w.divisionConfirmed?t("doing"):t("confirming");
+ return '<article class="card workflow" id="wf-'+esc(w.id)+'"><div class="workflow-inner"><div class="req-head"><div><div class="kicker">'+t("mainRequirement")+' · '+stage+'</div><h3>'+esc(w.title)+'</h3></div>'+
+ '<button class="btn small" data-action="edit-workflow" data-id="'+esc(w.id)+'">'+t("edit")+'</button></div>'+
+ '<div class="req-grid"><p><b>'+t("goal")+'：</b>'+esc(w.goal)+'</p><p><b>'+t("acceptance")+'：</b>'+esc(w.acceptance)+'</p></div>'+
+ '<div class="divider"></div><div class="participant-summary"><span class="pill"><b>'+total+'</b>&nbsp;'+t("participants")+'</span><span class="pill">'+t("returned")+' '+doneCount+"/"+total+(skippedCount?' · '+t("skippedShort")+' '+skippedCount:"")+'</span>'+
+ (missing.length?'<span class="summary-note warn">'+missing.join(state.settings.lang==="zh"?"、":", ")+" "+t("notParticipated")+'</span>':canComplete?'<span class="summary-note ok">'+t("allReturned")+'</span>':'<span class="summary-note">'+(state.settings.lang==="zh"?"已派发，等待回填":"Dispatched, waiting for returns")+'</span>')+'</div>'+
+ '<div class="assignments">'+w.assignments.map(function(a){return assignmentCard(w,a)}).join("")+'</div></div>'+
+ '<div class="workflow-foot"><div class="gate">'+(w.stage==="completed"?(state.settings.lang==="zh"?"这件工作已完成；重新打开后可继续修改。":"Completed. Reopen to keep editing."):canComplete?t("readyGate"):t("gate"))+'</div>'+
+ '<div class="actions">'+(w.stage==="completed"?'<button class="btn small" data-action="reopen" data-id="'+esc(w.id)+'">'+t("reopen")+'</button>':'<button class="btn small primary" data-action="complete" data-id="'+esc(w.id)+'" '+(canComplete?"":"disabled")+'>'+t("complete")+'</button>')+
+ '<button class="btn small danger" data-action="delete-workflow" data-id="'+esc(w.id)+'">'+t("delete")+'</button></div></div></article>';
+}
+var activeTaskId=null;
+function renderTaskRail(){
+ var zh=state.settings.lang==="zh";
+ if(!activeTaskId&&state.workflows.length)activeTaskId=state.workflows[0].id;
+ var items=state.workflows.map(function(w){
+  var done=w.assignments.filter(function(a){return a.status==="done"||a.status==="skipped"}).length;
+  var stage=w.stage==="completed"?t("completed"):w.divisionConfirmed?t("doing"):t("confirming");
+  var branches=w.assignments.map(function(a){var acc=account(a.accountId);return '<button class="branch" data-action="goto-branch" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'"><i class="dot '+(a.status==="done"?"on":a.status==="doing"?"":"off")+'"></i>'+esc(acc?acc.name:a.accountId)+' · '+statusLabel(a.status)+'</button>'}).join("");
+  return '<div><button class="task-item'+(w.id===activeTaskId?" active":"")+'" data-action="goto-task" data-id="'+esc(w.id)+'"><span class="task-title"><i class="dot '+(w.stage==="completed"?"on":"")+'" style="margin-top:5px"></i><span>'+esc(w.title)+'</span></span><span class="task-meta">'+stage+' · '+t("returned")+' '+done+"/"+w.assignments.length+'</span></button><div class="task-branches">'+branches+'</div></div>';
+ }).join("");
+ $("#taskRail").innerHTML='<div class="rail-head"><h2>'+(zh?"任务":"Tasks")+' ('+state.workflows.length+')</h2><button class="btn small primary" data-action="new">＋ '+(zh?"新任务":"New")+'</button></div><p class="rail-hint">'+(zh?"多个任务同时跑；点任务跳过去，下面是每个 Agent 的对话分支。":"Run several tasks at once; branches are each agent's thread.")+'</p><div class="task-list">'+(items||'<p class="rail-hint">'+(zh?"还没有任务。":"No tasks yet.")+'</p>')+'</div>';
+}
+function connectAccount(id,webOnly){
+ var a=account(id);if(!a)return;var zh=state.settings.lang==="zh";
+ var now=new Date();var time=now.getHours()+":"+String(now.getMinutes()).padStart(2,"0");
+ function save(ok,text){a.lastCheck={ok:ok,text:text,time:time};render();toast(text)}
+ if(a.connection==="reserved"){save(false,zh?"还没接入，不能连接":"Not set up yet");return}
+ if(a.connection==="connected"){save(true,zh?"已连接，聊天里直接安排":"Connected — assign in chat");return}
+ if(!webOnly&&clientUrlFor(a,"")){
+  toast(zh?"正在打开 "+a.name+" 客户端 …":"Opening "+a.name+" app …");
+  openClient(a,zh?"（连接测试：从《多 Agent 工作流》打开，看到这条说明客户端已连通，不用回复）":"(Connection test from Multi-Agent Workflow)",function(ok){
+   if(ok)save(true,zh?"客户端已打开，连通了":"App opened — connected");
+   else save(false,zh?"没唤起客户端：可能没装或浏览器拦了，可点“网页版”":"App did not open; try the Web button");
+  });
+  return;
+ }
+ var disp=dispatchUrlFor(a);
+ if(!disp){save(false,zh?"这个软件没有官网连接入口":"No official web entry");return}
+ toast(zh?"正在连接 "+a.name+" 网页版 …":"Connecting to "+a.name+" web …");
+ var popup=window.open("about:blank","_blank");
+ var img=new Image(),settled=false;
+ var timer=setTimeout(function(){if(!settled){settled=true;if(popup)popup.close();save(false,zh?"连不上：检查网络或代理":"Unreachable — check network/proxy")}},8000);
+ img.onload=function(){if(settled)return;settled=true;clearTimeout(timer);
+   if(popup)popup.location.href=disp.url;
+   save(true,zh?("网页版能连上"+(popup?"，已打开":"，但弹窗被拦截")):("Web reachable"+(popup?", opened":" but popup blocked")))};
+ img.onerror=function(){if(settled)return;settled=true;clearTimeout(timer);if(popup)popup.close();save(false,zh?"连不上：检查网络或代理":"Unreachable — check network/proxy")};
+ img.src=disp.url+"favicon.ico?t="+Date.now();
+}
+function render(){
+ persist();applySettings();renderStats();renderTaskRail();
+ var html="";
+ state.settings.order.forEach(function(key){
+  if(key==="accounts"&&state.settings.showAccounts){
+   html+='<section id="accountsSection"><div class="section-head"><div><h2>'+t("accounts")+'</h2><p>'+t("accountsHint")+'</p></div><button class="btn small" data-action="add-account">＋ '+t("addAccount")+'</button></div><div class="accounts">'+state.accounts.map(accountCard).join("")+'</div></section>';
+  }
+  if(key==="workflows"&&state.settings.showWorkflows){
+   html+='<section id="workflowsSection"><div class="section-head"><div><h2>'+t("workflows")+'</h2><p>'+t("workflowsHint")+'</p></div></div>'+
+   (state.workflows.length?state.workflows.map(workflowCard).join(""):'<div class="empty">'+(state.settings.lang==="zh"?"还没有工作流。点右上角新建，先确认分工再开工。":"No workflows yet. Use New workflow above to confirm the division first.")+'</div>')+'</section>';
+  }
+ });
+ $("#sections").innerHTML=html;
+}
+function openModal(html,wide){var m=$("#modal");m.className="modal"+(wide?" wide":"");m.innerHTML=html;$("#overlay").classList.add("open");var f=m.querySelector("input,textarea,select,button");if(f)setTimeout(function(){f.focus()},30)}
+function closeModal(){$("#overlay").classList.remove("open");$("#modal").innerHTML=""}
+function field(label,inner){return '<div class="field"><label>'+label+'</label>'+inner+'</div>'}
+function val(id){var el=document.getElementById(id);return el?el.value.trim():""}
+
+function editAccount(id){
+ var a=id?account(id):{id:uid("account"),name:"",provider:"",plan:"",connection:"prompt",connectionLabel:"",usedPercent:null,reset:"",role:"",note:"",initials:""};
+ var isNew=!id;
+ openModal('<div class="modal-head"><div><h2>'+(isNew?t("addAccount"):t("edit")+" · "+esc(a.name))+'</h2><p>'+(state.settings.lang==="zh"?"只记录额度与分工信息，不要填写密码、Cookie 或 API Key。":"Record quota and division only. Never enter passwords, cookies, or API keys.")+'</p></div><button class="btn icon" data-action="close-modal">×</button></div>'+
+ '<form class="form" id="accountForm"><div class="grid2">'+field(state.settings.lang==="zh"?"账号名称":"Account name",'<input id="f-name" required value="'+esc(a.name)+'">')+field(state.settings.lang==="zh"?"服务 / 软件":"Service",'<input id="f-provider" value="'+esc(a.provider)+'">')+'</div>'+
+ '<div class="grid2">'+field(state.settings.lang==="zh"?"套餐":"Plan",'<input id="f-plan" value="'+esc(a.plan)+'">')+field(state.settings.lang==="zh"?"连接方式":"Connection",'<select id="f-connection"><option value="connected" '+(a.connection==="connected"?"selected":"")+'>'+t("connConnected")+'</option><option value="prompt" '+(a.connection==="prompt"?"selected":"")+'>'+t("connPrompt")+'</option><option value="reserved" '+(a.connection==="reserved"?"selected":"")+'>'+t("connReserved")+'</option></select>')+'</div>'+
+ '<div class="grid2">'+field((state.settings.lang==="zh"?"已用额度百分比":"Used percent")+' <small>'+(state.settings.lang==="zh"?"不知道就留空":"leave blank if unknown")+'</small>','<input id="f-used" type="number" min="0" max="100" step="0.1" value="'+(a.usedPercent==null?"":a.usedPercent)+'">')+field(state.settings.lang==="zh"?"重置时间":"Reset",'<input id="f-reset" value="'+esc(a.reset)+'">')+'</div>'+
+ field(state.settings.lang==="zh"?"擅长 / 负责":"Strengths",'<input id="f-role" value="'+esc(a.role)+'">')+
+ field(state.settings.lang==="zh"?"备注":"Note",'<textarea id="f-note">'+esc(a.note)+'</textarea>')+
+ '<div class="modal-actions">'+(!isNew?'<button type="button" class="btn danger" data-action="delete-account" data-id="'+esc(a.id)+'">'+t("delete")+'</button>':"")+'<button type="button" class="btn" data-action="close-modal">'+t("cancel")+'</button><button class="btn primary" type="submit">'+t("save")+'</button></div></form>');
+ $("#accountForm").addEventListener("submit",function(e){e.preventDefault();
+  var conn=val("f-connection"),nm=val("f-name"),derived=(nm.slice(0,2)||"AI").toUpperCase();
+  var next={id:a.id,name:nm,provider:val("f-provider"),plan:val("f-plan"),connection:conn,connectionLabel:connectionLabelFor(conn),usedPercent:val("f-used")===""?null:Number(val("f-used")),reset:val("f-reset"),role:val("f-role"),note:val("f-note"),initials:isNew?derived:(a.initials||derived)};
+  if(isNew)state.accounts.push(next);else state.accounts[state.accounts.indexOf(a)]=next;
+  closeModal();render();toast(t("saved"));
+ });
+}
+function editWorkflow(id){
+ var w=workflow(id);if(!w)return;
+ openModal('<div class="modal-head"><div><h2>'+t("edit")+' · '+t("mainRequirement")+'</h2><p>'+(state.settings.lang==="zh"?"只改主要求；参与者和分工保持不变。":"Edit the requirement only; participants and division stay.")+'</p></div><button class="btn icon" data-action="close-modal">×</button></div>'+
+ '<form class="form" id="workflowForm">'+field(state.settings.lang==="zh"?"标题":"Title",'<input id="f-title" required value="'+esc(w.title)+'">')+
+ field(t("goal"),'<textarea id="f-goal" class="tall">'+esc(w.goal)+'</textarea>')+field(t("acceptance"),'<textarea id="f-acceptance" class="tall">'+esc(w.acceptance)+'</textarea>')+
+ '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">'+t("cancel")+'</button><button class="btn primary">'+t("save")+'</button></div></form>');
+ $("#workflowForm").addEventListener("submit",function(e){e.preventDefault();w.title=val("f-title");w.goal=val("f-goal");w.acceptance=val("f-acceptance");closeModal();render();toast(t("saved"))});
+}
+function editAssignment(wid,aid){
+ var w=workflow(wid),a=assignment(wid,aid);if(!w||!a)return;var acc=account(a.accountId);
+ var roleOpts=Object.keys(ROLES).map(function(r){return '<option value="'+r+'" '+(a.role===r?"selected":"")+'>'+roleLabel(r)+'</option>'}).join("");
+ var statusOpts=Object.keys(STATUS).map(function(s){return '<option value="'+s+'" '+(a.status===s?"selected":"")+'>'+statusLabel(s)+'</option>'}).join("");
+ openModal('<div class="modal-head"><div><h2>'+esc(acc?acc.name:aid)+'</h2><p>'+(state.settings.lang==="zh"?"负责什么、角色、提示词、进度和结果都能改。":"Edit responsibility, role, prompt, progress, and result.")+'</p></div><button class="btn icon" data-action="close-modal">×</button></div>'+
+ '<form class="form" id="assignmentForm"><div class="grid2">'+field(state.settings.lang==="zh"?"角色":"Role",'<select id="f-role">'+roleOpts+'</select>')+field(state.settings.lang==="zh"?"进度":"Status",'<select id="f-status">'+statusOpts+'</select>')+'</div>'+
+ field(state.settings.lang==="zh"?"大概负责什么":"Responsibility",'<textarea id="f-brief">'+esc(a.brief)+'</textarea>')+
+ field((state.settings.lang==="zh"?"详细提示词":"Detailed prompt")+' <small>'+(state.settings.lang==="zh"?"手动改过会保留；清空后恢复自动生成":"manual edits are kept; clear to restore auto-generation")+'</small>','<textarea id="f-prompt" class="tall">'+esc(promptFor(w,a))+'</textarea>')+
+ field(t("result")+' <small>'+(state.settings.lang==="zh"?"跳过时也在这里写原因":"write the reason here if skipped")+'</small>','<textarea id="f-result" class="tall">'+esc(a.result)+'</textarea>')+
+ field(t("link")+' <small>'+(state.settings.lang==="zh"?"文件或页面地址，没有就留空":"file or page URL; optional")+'</small>','<input id="f-link" type="url" placeholder="https://…" value="'+esc(a.link)+'">')+
+ '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">'+t("cancel")+'</button><button class="btn primary">'+t("save")+'</button></div></form>',true);
+ $("#assignmentForm").addEventListener("submit",function(e){e.preventDefault();
+  var nextRole=val("f-role"),nextStatus=val("f-status"),nextBrief=val("f-brief"),nextResult=val("f-result"),nextLink=val("f-link"),nextPrompt=val("f-prompt");
+  if(nextStatus==="done"&&!nextResult){toast(state.settings.lang==="zh"?"标为已回填前，先把结果贴回来":"Paste the result before marking returned");return}
+  if(nextStatus==="skipped"&&!nextResult){toast(state.settings.lang==="zh"?"跳过要写原因":"A skip needs a reason");return}
+  if(nextLink&&!safeUrl(nextLink)){toast(t("invalidLink"));return}
+  var auto=promptFor(w,{accountId:a.accountId,role:nextRole,brief:nextBrief,wave:a.wave,customPrompt:""});
+  a.role=nextRole;a.status=nextStatus;a.brief=nextBrief;a.result=nextResult;a.link=nextLink;
+  a.customPrompt=nextPrompt===auto?"":nextPrompt;
+  closeModal();render();toast(t("saved"));
+ });
+}
+function copyText(text){
+ if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text);
+ return new Promise(function(resolve){var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();resolve()});
+}
+
+/* New workflow wizard */
+var wiz=null;
+function analyze(text){
+ var s=text.toLowerCase(),en=state.settings.lang==="en",type=en?"General task":"通用任务",tasks=[];
+ function task(kind,title,desc,wave,rec){tasks.push({id:uid("task"),kind:kind,title:title,desc:desc,wave:wave||1,recommended:rec||"",assignee:""})}
+ if(/视频|短视频|口播|剪辑|抖音|reel|video/.test(s)){type=en?"Video":"视频";
+  task("script",en?"Script & copy":"脚本与文案",en?"Hook, structure, voiceover script":"钩子、结构、口播稿",1,"chatgpt");
+  task("title",en?"Titles & post copy":"标题与发布文案",en?"Titles, cover text, comment prompt":"标题、封面字、评论区引导",1,"chatgpt");
+  task("voice",en?"Voice & audio":"口播与音频",en?"Voiceover, music, SFX":"配音、音乐、音效",1,"sentu");
+  task("image",en?"Visuals & assets":"画面与素材",en?"Scenes, captions, visual assets":"画面、字幕、视觉素材",1,"sentu");
+  task("edit",en?"Final edit":"剪辑合成",en?"Combine script, audio, and visuals":"把脚本、音频和画面合成成片",2,"sentu");
+  task("review",en?"Review & critique":"审查挑错",en?"Check script, visuals, and claims":"查脚本、画面和夸大表述",2,"antigravity");
+  task("integrate",en?"Final integration":"汇总交付",en?"Merge feedback and deliver final":"合并意见，交付最终版",2,"sentu");
+ }else if(/ppt|演示|幻灯|汇报|presentation|slides/.test(s)){type=en?"Slides / deck":"PPT / 演示";
+  task("outline",en?"Outline":"内容大纲",en?"Slide count, flow, key takeaways":"页数、叙事顺序、每页结论",1,"chatgpt");
+  task("text",en?"Slide copy":"页面文本",en?"Headlines, bullets, data notes":"标题、正文、数据说明",1,"chatgpt");
+  task("image",en?"Images & charts":"图片与图表",en?"Visuals, charts, illustrations":"配图、图表、视觉素材",1,"sentu");
+  task("layout",en?"Layout & styling":"排版制作",en?"Grid, typography, hierarchy":"版式、字体、层级",1,"antigravity");
+  task("script",en?"Speaker notes":"讲稿",en?"Talking points and transitions":"每页怎么讲、转场",1,"chatgpt");
+  task("review",en?"Review & critique":"审查挑错",en?"Check logic, typos, and data":"查逻辑、错字和数据",2,"antigravity");
+  task("integrate",en?"Final integration":"整合交付",en?"Merge into final deck":"合并成最终文件",2,"sentu");
+ }else if(/代码|编程|网站|网页|app|软件|bug|开发|code|website/.test(s)){type=en?"Code / product":"编程 / 产品";
+  task("plan",en?"Scope & plan":"需求拆解",en?"Scope, acceptance, risks":"范围、验收、风险",1,"sentu");
+  task("design",en?"UX & visual direction":"方案与界面",en?"Structure, interactions, visual style":"结构、交互、视觉方向",1,"chatgpt");
+  task("code",en?"Implementation":"编码实现",en?"Core features and files":"核心功能与文件",1,"antigravity");
+  task("test",en?"Test & review":"测试审查",en?"Edge cases, bugs, UX":"边界情况、错误、体验",2,"antigravity");
+  task("integrate",en?"Final integration":"整合交付",en?"Merge and document usage":"合并、说明用法",2,"sentu");
+ }else if(/调研|研究|资料|对比|分析|报告|research/.test(s)){type=en?"Research / analysis":"调研 / 分析";
+  task("research",en?"Gather sources":"资料搜集",en?"Sources, quotes, timestamps":"来源、原文、时间",1,"sentu");
+  task("data",en?"Verify data":"数据核对",en?"Numbers, definitions, citations":"数字、口径、出处",1,"antigravity");
+  task("analysis",en?"Comparative analysis":"对比分析",en?"Differences, trade-offs, conclusions":"差异、取舍、结论",1,"chatgpt");
+  task("review",en?"Review & critique":"审查挑错",en?"Check gaps and unsupported claims":"查遗漏和无依据结论",2,"antigravity");
+  task("integrate",en?"Final report":"汇总报告",en?"Merge into final summary":"合并成最终结论",2,"sentu");
+ }else{
+  task("plan",en?"Proposal":"方案",en?"Approach, steps, trade-offs":"思路、步骤、取舍",1,"chatgpt");
+  task("make",en?"Execution":"执行产出",en?"Produce the main deliverable":"做出主要成果",1,"sentu");
+  task("review",en?"Review & critique":"审查挑错",en?"Check errors and gaps":"查错误和遗漏",2,"antigravity");
+  task("integrate",en?"Final integration":"汇总交付",en?"Merge into final version":"合并成最终版",2,"sentu");
+ }
+ var complexity=text.length>180||/复杂|完整|全套|多个|系统|complex|full|system/.test(s)?(en?"High":"较高"):text.length>70?(en?"Medium":"中等"):(en?"Low":"简单");
+ return {type:type,complexity:complexity,tasks:tasks};
+}
+function openWizard(){
+ wiz={step:1,title:"",goal:"",acceptance:"",type:"",complexity:"",analyzedKey:"",tasks:[],participants:state.accounts.filter(function(a){return a.connection!=="reserved"}).map(function(a){return a.id})};
+ renderWizard();
+}
+function wizardShell(body){
+ var steps=[t("step1"),t("step2"),t("step3")].map(function(x,i){return '<div class="step '+(wiz.step===i+1?"active":"")+'">'+x+'</div>'}).join("");
+ openModal('<div class="modal-head"><div><h2>'+t("newWorkflow")+'</h2><p>'+(state.settings.lang==="zh"?"先问清谁参与、各自做什么；分工确认后才开工。":"Decide who participates and who owns what before starting.")+'</p></div><button class="btn icon" data-action="close-modal">×</button></div><div class="steps">'+steps+'</div>'+body,true);
+}
+function renderWizard(){
+ if(wiz.step===1){
+  wizardShell('<form class="form" id="wiz1">'+field(state.settings.lang==="zh"?"主要求（一句话说清要做什么）":"Main requirement",'<input id="w-title" required placeholder="'+(state.settings.lang==="zh"?"比如：做一条宣传多 Agent 工作流的竖屏短视频，要口播和字幕":"e.g. Make a vertical video with voiceover and captions")+'" value="'+esc(wiz.title)+'">')+
+  field(t("goal")+' <small>'+(state.settings.lang==="zh"?"可留空，系统会按主要求生成草案":"optional")+'</small>','<textarea id="w-goal">'+esc(wiz.goal)+'</textarea>')+
+  field(t("acceptance")+' <small>'+(state.settings.lang==="zh"?"可留空，确认分工时自动补一版":"optional")+'</small>','<textarea id="w-acceptance">'+esc(wiz.acceptance)+'</textarea>')+
+  '<div class="hint">'+(state.settings.lang==="zh"?"下一步会自动识别任务类型和复杂度并拆子任务；不确定谁擅长时，会让你选，不乱猜。":"Next, the task is classified and split. Uncertain assignments are left for you.")+'</div>'+
+  '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">'+t("cancel")+'</button><button class="btn primary">'+t("next")+'</button></div></form>');
+  $("#wiz1").addEventListener("submit",function(e){e.preventDefault();wiz.title=val("w-title");wiz.goal=val("w-goal");wiz.acceptance=val("w-acceptance");
+   var nextKey=state.settings.lang+"|"+wiz.title+" "+wiz.goal;
+   if(!wiz.tasks.length||wiz.analyzedKey!==nextKey){
+    var a=analyze(wiz.title+" "+wiz.goal);wiz.type=a.type;wiz.complexity=a.complexity;wiz.tasks=a.tasks;wiz.analyzedKey=nextKey;
+    wiz.tasks.forEach(function(task){task.assignee=wiz.participants.indexOf(task.recommended)>=0?task.recommended:""});
+   }
+   wiz.step=2;renderWizard();});
+  return;
+ }
+ if(wiz.step===2){
+  var selectable=state.accounts.filter(function(a){return a.connection!=="reserved"});
+  var checks=selectable.map(function(a){return '<label class="check"><input type="checkbox" class="wiz-participant" value="'+esc(a.id)+'" '+(wiz.participants.indexOf(a.id)>=0?"checked":"")+'> <span><b>'+esc(a.name)+'</b><br><small style="color:var(--muted)">'+esc(connectionLabelFor(a.connection))+' · '+esc(a.role)+'</small></span></label>'}).join("");
+  var tasks=wiz.tasks.map(function(task){
+   var opts='<option value="">'+t("uncertain")+'</option>'+selectable.filter(function(a){return wiz.participants.indexOf(a.id)>=0}).map(function(a){
+    return '<option value="'+a.id+'" '+(task.assignee===a.id?"selected":"")+'>'+esc(a.name)+(task.recommended===a.id?"（"+t("recommended")+"）":"")+'</option>'}).join("");
+   return '<div class="subtask"><div><b>'+esc(task.title)+'</b> <span class="badge">'+(task.wave===1?t("wave1"):t("wave2"))+'</span><p>'+esc(task.desc)+(task.recommended&&wiz.participants.indexOf(task.recommended)<0?' · '+(state.settings.lang==="zh"?"推荐人未参与，请你选":"Recommended agent not selected"):"")+'</p></div><select class="wiz-assignee" data-task="'+task.id+'">'+opts+'</select></div>';
+  }).join("");
+  wizardShell('<div class="analysis"><div><b>'+(state.settings.lang==="zh"?"任务类型":"Type")+'</b><span>'+esc(wiz.type)+'</span></div><div><b>'+(state.settings.lang==="zh"?"复杂度":"Complexity")+'</b><span>'+esc(wiz.complexity)+'</span></div><div><b>'+(state.settings.lang==="zh"?"子任务":"Subtasks")+'</b><span>'+wiz.tasks.length+'</span></div></div>'+
+  '<h3 style="margin:18px 0 10px;font-size:.95rem">'+(state.settings.lang==="zh"?"哪几个 Agent 参与？":"Which agents participate?")+'</h3><div class="grid2">'+checks+'</div>'+
+  '<h3 style="margin:18px 0 10px;font-size:.95rem">'+(state.settings.lang==="zh"?"每个子任务分给谁？":"Who owns each subtask?")+'</h3><div class="form">'+tasks+'</div>'+
+  '<div class="hint" style="margin-top:12px">'+(state.settings.lang==="zh"?"第一波同时派发、并行做；只有审查和整合等前置结果。":"Wave 1 is dispatched together; only review and integration wait.")+'</div>'+
+  '<div class="modal-actions"><button class="btn" data-action="wiz-back">'+t("back")+'</button><button class="btn primary" data-action="wiz-next">'+t("next")+'</button></div>');
+  $$(".wiz-participant").forEach(function(box){box.addEventListener("change",function(){
+   var changedId=box.value;
+   wiz.participants=$$(".wiz-participant").filter(function(x){return x.checked}).map(function(x){return x.value});
+   wiz.tasks.forEach(function(task){if(wiz.participants.indexOf(task.assignee)<0)task.assignee=wiz.participants.indexOf(task.recommended)>=0?task.recommended:""});
+   renderWizard();
+   var nextBox=$('.wiz-participant[value="'+changedId+'"]');if(nextBox)nextBox.focus();
+  })});
+  $$(".wiz-assignee").forEach(function(sel){sel.addEventListener("change",function(){var task=wiz.tasks.filter(function(x){return x.id===sel.getAttribute("data-task")})[0];if(task)task.assignee=sel.value})});
+  return;
+ }
+ var grouped={};
+ wiz.tasks.forEach(function(task){if(!grouped[task.assignee])grouped[task.assignee]=[];grouped[task.assignee].push(task)});
+ var summary=Object.keys(grouped).map(function(id){var a=account(id),has1=grouped[id].some(function(x){return x.wave===1}),has2=grouped[id].some(function(x){return x.wave===2});return '<div class="subtask"><div><b>'+esc(a?a.name:id)+'</b><p>'+grouped[id].map(function(x){return esc(x.title)}).join(state.settings.lang==="zh"?"、":", ")+'</p></div><span class="badge">'+waveLabelFor(has1&&has2?"mixed":has1?1:2)+'</span></div>'}).join("");
+ wizardShell('<div class="kicker">'+t("mainRequirement")+'</div><h3 style="margin:6px 0 14px">'+esc(wiz.title)+'</h3><div class="form">'+summary+'</div>'+
+ '<div class="result" style="margin-top:14px">'+(state.settings.lang==="zh"?"确认后，第一波提示词要全部派出去同时做。所有参与 Agent 回填结果，或明确跳过并写原因后，整件工作才能完成。":"After confirmation, dispatch all Wave 1 prompts together. Completion requires every return or explicit skip.")+'</div>'+
+ '<div class="modal-actions"><button class="btn" data-action="wiz-back">'+t("back")+'</button><button class="btn primary" data-action="wiz-create">'+t("confirmCreate")+'</button></div>');
+}
+function createWorkflow(){
+ var grouped={};
+ wiz.tasks.forEach(function(task){if(!grouped[task.assignee])grouped[task.assignee]=[];grouped[task.assignee].push(task)});
+ var assignments=Object.keys(grouped).map(function(id){
+  var tasks=grouped[id],role="support",has1=tasks.some(function(x){return x.wave===1}),has2=tasks.some(function(x){return x.wave===2});
+  if(tasks.some(function(x){return x.kind==="review"}))role="review";
+  else if(tasks.some(function(x){return x.kind==="integrate"}))role="integrate";
+  else if(id==="sentu")role="lead";else if(id==="chatgpt")role="parallel";
+  return {id:uid("assignment"),accountId:id,role:role,wave:has1&&has2?"mixed":has1?1:2,status:"not_started",brief:tasks.map(function(x){return x.title+(state.settings.lang==="zh"?"：":": ")+x.desc}).join(state.settings.lang==="zh"?"；":"; "),result:"",link:"",customPrompt:""};
+ });
+ state.workflows.unshift({id:uid("workflow"),title:wiz.title,stage:"doing",divisionConfirmed:true,
+  goal:wiz.goal||wiz.title,
+  acceptance:wiz.acceptance||(state.settings.lang==="en"?"Every subtask returns a result; the integrator merges the final output against the requirement; unused agents are skipped with a reason.":"每个子任务都有结果回填；整合负责人合并成最终成品并按主要求自查；没参与的 Agent 明确跳过并写原因。"),
+  assignments:assignments});
+ closeModal();render();toast(state.settings.lang==="zh"?"分工已确认，可以同时派发第一波":"Division confirmed — dispatch Wave 1 together");
+ var sec=$("#workflowsSection");if(sec)sec.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* Settings */
+function seg(name,options,current){return '<div class="seg">'+options.map(function(o){return '<button type="button" data-setting="'+name+'" data-value="'+o[0]+'" class="'+(String(current)===String(o[0])?"active":"")+'">'+o[1]+'</button>'}).join("")+'</div>'}
+function renderDrawer(){
+ var s=state.settings;
+ $("#drawer").innerHTML='<div class="modal-head"><div><h2>'+t("settings")+'</h2><p>'+(s.lang==="zh"?"界面不好看时，自己调。":"Make the interface yours.")+'</p></div><button class="btn icon" data-action="close-drawer">×</button></div>'+
+ '<div class="setting"><h3>'+t("language")+'</h3>'+seg("lang",[["zh","中文"],["en","English"]],s.lang)+'</div>'+
+ '<div class="setting"><h3>'+t("theme")+'</h3>'+seg("theme",[["system",t("system")],["light",t("light")],["dark",t("dark")]],s.theme)+'</div>'+
+ '<div class="setting"><h3>'+t("accent")+'</h3><div class="seg">'+["#b45a32","#0e7c66","#5558c9","#8a5a12","#222222"].map(function(c){return '<button type="button" class="swatch '+(s.accent===c?"active":"")+'" data-setting="accent" data-value="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>'}).join("")+'</div></div>'+
+ '<div class="setting"><h3>'+t("scale")+' · <span id="scaleValue">'+s.scale+'px</span></h3><input type="range" min="14" max="19" step="1" value="'+s.scale+'" id="scaleRange"></div>'+
+ '<div class="setting"><h3>'+t("density")+'</h3>'+seg("density",[["compact",t("compact")],["comfortable",t("comfortable")]],s.density)+'</div>'+
+ '<div class="setting"><h3>'+t("columns")+'</h3>'+seg("columns",[[2,"2"],[3,"3"],[4,"4"]],s.columns)+'</div>'+
+ '<div class="setting"><h3>'+t("layout")+'</h3><div class="form"><label class="check"><input type="checkbox" id="showAccounts" '+(s.showAccounts?"checked":"")+'> '+t("showAccounts")+'</label><label class="check"><input type="checkbox" id="showWorkflows" '+(s.showWorkflows?"checked":"")+'> '+t("showWorkflows")+'</label><button class="btn" data-action="swap-sections">'+t("swap")+'</button></div></div>'+
+ '<div class="setting"><h3>'+(s.lang==="zh"?"你的数据":"Your data")+'</h3><div class="data-actions"><button class="btn small" data-action="export">'+t("export")+'</button><button class="btn small" data-action="import">'+t("import")+'</button><button class="btn small danger" data-action="reset">'+(s.lang==="zh"?"恢复初始看板":"Reset board")+'</button></div><p class="hint">'+t("dataHint")+'</p></div>';
+ $$("[data-setting]",$("#drawer")).forEach(function(btn){btn.addEventListener("click",function(){
+  var k=btn.getAttribute("data-setting"),v=btn.getAttribute("data-value");
+  state.settings[k]=k==="columns"?Number(v):v;render();renderDrawer();
+ })});
+ $("#scaleRange").addEventListener("input",function(e){state.settings.scale=Number(e.target.value);document.documentElement.style.setProperty("--scale",state.settings.scale+"px");var sv=$("#scaleValue");if(sv)sv.textContent=state.settings.scale+"px";persist()});
+ $("#showAccounts").addEventListener("change",function(e){state.settings.showAccounts=e.target.checked;render()});
+ $("#showWorkflows").addEventListener("change",function(e){state.settings.showWorkflows=e.target.checked;render()});
+}
+function openDrawer(){renderDrawer();$("#drawer").classList.add("open");$("#scrim").classList.add("open")}
+function closeDrawer(){$("#drawer").classList.remove("open");$("#scrim").classList.remove("open")}
+
+function exportData(){
+ var blob=new Blob([JSON.stringify({app:"multi-agent-workflow",version:1,exportedAt:new Date().toISOString(),state:state},null,2)],{type:"application/json"});
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="multi-agent-workflow.json";document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},1000);toast(t("exported"));
+}
+function importData(file){
+ var reader=new FileReader();
+ reader.onload=function(){try{
+  var data=JSON.parse(reader.result),next=data.state||data;
+  if(!next||!Array.isArray(next.accounts)||!Array.isArray(next.workflows))throw new Error("bad");
+  next.settings=Object.assign(seed().settings,next.settings||{});
+  if(!Array.isArray(next.settings.order)||!next.settings.order.length)next.settings.order=["workflows","accounts"];
+  state=next;closeDrawer();render();toast(t("imported"));
+ }catch(e){toast(t("invalid"))}};
+ reader.readAsText(file);
+}
+
+document.addEventListener("click",function(e){
+ var el=e.target.closest("[data-action]");if(!el)return;
+ var action=el.getAttribute("data-action"),id=el.getAttribute("data-id"),wid=el.getAttribute("data-w"),aid=el.getAttribute("data-a");
+ if(action==="close-modal")closeModal();
+ else if(action==="close-drawer")closeDrawer();
+ else if(action==="new")openWizard();
+ else if(action==="add-account")editAccount(null);
+ else if(action==="edit-account")editAccount(id);
+ else if(action==="connect-account")connectAccount(id,false);
+ else if(action==="connect-web")connectAccount(id,true);
+ else if(action==="goto-task"){activeTaskId=id;renderTaskRail();var card=document.getElementById("wf-"+id);if(card)card.scrollIntoView({behavior:"smooth",block:"start"})}
+ else if(action==="goto-branch"){activeTaskId=wid;openDetails[wid+"::"+aid]=true;render();var card2=document.getElementById("wf-"+wid);if(card2)card2.scrollIntoView({behavior:"smooth",block:"start"})}
+ else if(action==="delete-account"){if(!window.confirm(t("confirmDeleteAccount")))return;state.accounts=state.accounts.filter(function(a){return a.id!==id});state.workflows.forEach(function(w){w.assignments=w.assignments.filter(function(a){return a.accountId!==id})});closeModal();render();toast(t("saved"))}
+ else if(action==="edit-workflow")editWorkflow(id);
+ else if(action==="edit-assignment")editAssignment(wid,aid);
+ else if(action==="copy"){var w=workflow(wid),a=assignment(wid,aid);if(!w||!a)return;copyText(promptFor(w,a)).then(function(){if(a.status==="not_started"){a.status="doing";render()}toast(t("copied"))})}
+ else if(action==="dispatch"){var w2=workflow(wid),a2=assignment(wid,aid);if(!w2||!a2)return;var acc2=account(a2.accountId);var prompt2=promptFor(w2,a2);
+   copyText(prompt2).then(function(){if(a2.status==="not_started"){a2.status="doing";render()}
+    openClient(acc2,prompt2,function(ok){toast(ok?(state.settings.lang==="zh"?"已打开客户端，提示词已复制/预填，确认后发送":"App opened; prompt copied/prefilled"):(state.settings.lang==="zh"?"没唤起客户端，提示词已复制，可手动打开客户端粘贴":"App did not open; prompt copied for manual paste"))})})}
+ else if(action==="complete"){var wf=workflow(id);if(wf&&wf.assignments.every(function(a){return a.status==="done"||a.status==="skipped"})){wf.stage="completed";render();toast(t("completed"))}}
+ else if(action==="reopen"){var wf2=workflow(id);if(wf2){wf2.stage="doing";render()}}
+ else if(action==="delete-workflow"){if(!window.confirm(t("confirmDeleteWorkflow")))return;state.workflows=state.workflows.filter(function(w){return w.id!==id});render();toast(t("saved"))}
+ else if(action==="wiz-back"){wiz.step--;renderWizard()}
+ else if(action==="wiz-next"){
+   if(wiz.participants.length<2){toast(state.settings.lang==="zh"?"多 Agent 工作流至少选 2 个参与者":"Choose at least two agents");return}
+   if(wiz.tasks.some(function(x){return !x.assignee})){toast(state.settings.lang==="zh"?"还有子任务没派人；不确定的请你选":"Some subtasks are unassigned — please choose");return}
+   var used={};wiz.tasks.forEach(function(x){used[x.assignee]=true});
+   if(wiz.participants.some(function(p){return !used[p]})){toast(state.settings.lang==="zh"?"选中的参与者都要有子任务，不然取消选中":"Every selected agent needs a subtask, or unselect them");return}
+   wiz.step=3;renderWizard();
+ }
+ else if(action==="wiz-create")createWorkflow();
+ else if(action==="swap-sections"){state.settings.order.reverse();render();renderDrawer()}
+ else if(action==="export")exportData();
+ else if(action==="import")$("#importFile").click();
+ else if(action==="reset"){if(!window.confirm(t("confirmReset")))return;state=seed();openDetails={};render();renderDrawer();toast(t("saved"))}
+});
+$("#sections").addEventListener("toggle",function(e){var d=e.target;if(d&&d.tagName==="DETAILS"){var k=d.getAttribute("data-detail-key");if(k)openDetails[k]=d.open}},true);
+$("#refreshBtn").addEventListener("click",function(){var i=$("#refreshIcon");i.classList.remove("spin");void i.offsetWidth;i.classList.add("spin");render();toast(t("refreshed"))});
+$("#newBtn").addEventListener("click",openWizard);
+$("#gearBtn").addEventListener("click",openDrawer);
+$("#scrim").addEventListener("click",closeDrawer);
+$("#overlay").addEventListener("click",function(e){if(e.target===this)closeModal()});
+$("#exportBtn").addEventListener("click",exportData);
+$("#importBtn").addEventListener("click",function(){$("#importFile").click()});
+$("#importFile").addEventListener("change",function(e){if(e.target.files[0])importData(e.target.files[0]);e.target.value=""});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeModal();closeDrawer()}});
+window.addEventListener("beforeunload",persist);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")persist()});
+window.addEventListener("storage",function(e){
+ if(e.key!==STORAGE_KEY||!e.newValue)return;
+ var next=loadState();if(next){state=next;render()}
+});
+(function initRailDivider(){
+ var bar=$("#railDivider"),layout=$(".layout");if(!bar||!layout)return;
+ var saved=null;try{saved=window.localStorage.getItem("multi-agent-rail-width")}catch(e){}
+ if(saved)layout.style.setProperty("--rail-w",saved+"px");
+ function setW(px){px=Math.max(160,Math.min(440,Math.round(px)));layout.style.setProperty("--rail-w",px+"px");return px}
+ bar.addEventListener("pointerdown",function(e){
+  e.preventDefault();bar.setPointerCapture(e.pointerId);bar.classList.add("dragging");document.body.classList.add("dragging-rail");
+  var startX=e.clientX,startW=$("#taskRail").getBoundingClientRect().width;
+  function move(ev){setW(startW+ev.clientX-startX)}
+  function up(ev){bar.removeEventListener("pointermove",move);bar.removeEventListener("pointerup",up);bar.classList.remove("dragging");document.body.classList.remove("dragging-rail");
+   try{window.localStorage.setItem("multi-agent-rail-width",String(Math.round($("#taskRail").getBoundingClientRect().width)))}catch(err){}}
+  bar.addEventListener("pointermove",move);bar.addEventListener("pointerup",up);
+ });
+ bar.addEventListener("dblclick",function(){layout.style.setProperty("--rail-w","236px");try{window.localStorage.removeItem("multi-agent-rail-width")}catch(e){}toast(state.settings.lang==="zh"?"任务栏宽度已恢复默认":"Task rail width reset")});
+})();
+render();
+})();
+</script>
+</body>
+</html>
