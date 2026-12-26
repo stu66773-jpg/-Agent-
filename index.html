@@ -392,7 +392,7 @@ function renderDrawer(){var s=state.settings;
 function refreshQuota(btn){
  if(btn){btn.disabled=true;btn.textContent=zh()?"刷新中…":"Refreshing…"}
  var ctrl=("AbortController" in window)?new AbortController():null;
- var timer=ctrl?setTimeout(function(){ctrl.abort()},30000):null;
+ var timer=ctrl?setTimeout(function(){ctrl.abort()},90000):null;
  fetch("http://localhost:8765/quota",ctrl?{signal:ctrl.signal}:{})
  .then(function(r){return r.json()})
  .then(function(d){
