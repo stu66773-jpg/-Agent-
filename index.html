@@ -169,8 +169,8 @@ function taskName(i){return state.settings.lang==="zh"?("任务"+(NUM[i]||(i+1))
 function seed(){return{settings:{lang:"zh",theme:"system",scale:16},
 accounts:[
 {id:"sentu",name:"sentu",provider:"Muse",plan:"免费版",connection:"connected",usedPercent:33,reset:"2026-12-31 08:59 HKT 重置",role:"查资料 · 做文件 · 生图生视频 · 汇总整合",note:"额外额度 10 亿 token · 已用 0%（2026-12-26 sentu 核对）"},
-{id:"chatgpt",name:"ChatGPT 免费版",provider:"ChatGPT",plan:"免费版",connection:"prompt",usedPercent:null,reset:"每天重置",role:"标题钩子 · 文案备选 · UI 设计",note:"额度手动记录，不要填密码/Cookie/API Key"},
-{id:"antigravity",name:"Antigravity 免费版",provider:"Antigravity",plan:"免费版",connection:"prompt",usedPercent:null,reset:"每周重置",role:"编程 · 改项目 · 审查挑错",note:"每周共用额度池，手动记录"},
+{id:"chatgpt",name:"ChatGPT 免费版",provider:"ChatGPT",plan:"免费版",connection:"prompt",usedPercent:0,reset:"2027-01-25 08:45 HKT 重置",role:"标题钩子 · 文案备选 · UI 设计",note:"每月限额 · 2026-12-26 核对"},
+{id:"antigravity",name:"Antigravity 免费版",provider:"Antigravity",plan:"免费版",connection:"prompt",usedPercent:35,reset:"约 2027-01-01 17:45 HKT 刷新",role:"编程 · 改项目 · 审查挑错",note:"Gemini 每周限额 · 2026-12-26 核对"},
 {id:"muse-account-2",name:"Muse 账号 2",provider:"Muse",plan:"待接入",connection:"reserved",usedPercent:null,reset:"接入后再记录",role:"预留位",note:"还没接入，不能派活"}],
 workflows:[{id:"promo-video",title:"宣传《多 Agent 工作流》短视频",stage:"doing",divisionConfirmed:true,
 goal:"做一条竖屏宣传视频，介绍简洁高级界面、多 AI 分工与额度查看。",
@@ -184,8 +184,11 @@ function load(){try{var raw=localStorage.getItem(KEY);if(!raw)return null;var d=
  if(!n||!Array.isArray(n.accounts)||!Array.isArray(n.workflows))return null;
  n.settings=Object.assign(seed().settings,n.settings||{});return n}catch(e){return null}}
 var state=load()||seed();
-/* 额度快照迁移：sentu 2026-12-26 实读 已用33%/剩余67%，旧浏览器数据一次性更新 */
-if(state.quotaSnapshot!=="2026-12-26-sentu33"){state.quotaSnapshot="2026-12-26-sentu33";state.accounts.forEach(function(a){if(a.id==="sentu"){a.usedPercent=33;a.reset="2026-12-31 08:59 HKT 重置";a.note="额外额度 10 亿 token · 已用 0%（2026-12-26 sentu 核对）"}})}
+/* 额度快照迁移：2026-12-26 实读 sentu 已用33%/剩余67%，ChatGPT 已用0%/剩余100%，Antigravity 已用35%/剩余65%，旧浏览器数据一次性更新 */
+if(state.quotaSnapshot!=="2026-12-26-all"){state.quotaSnapshot="2026-12-26-all";state.accounts.forEach(function(a){
+if(a.id==="sentu"){a.usedPercent=33;a.reset="2026-12-31 08:59 HKT 重置";a.note="额外额度 10 亿 token · 已用 0%（2026-12-26 sentu 核对）"}
+if(a.id==="chatgpt"){a.usedPercent=0;a.reset="2027-01-25 08:45 HKT 重置";a.note="每月限额 · 2026-12-26 核对"}
+if(a.id==="antigravity"){a.usedPercent=35;a.reset="约 2027-01-01 17:45 HKT 刷新";a.note="Gemini 每周限额 · 2026-12-26 核对"}})}
 var view="home",activeId=state.workflows.length?state.workflows[0].id:null,completionShown={};
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function t(k){return (I18N[state.settings.lang]||I18N.zh)[k]||k}
