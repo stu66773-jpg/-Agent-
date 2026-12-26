@@ -24,7 +24,12 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .bar h1{font-size:22px;font-weight:600;margin:0}.bar .sub{font-size:.72rem;color:var(--muted)}
 .bar .spacer{flex:1}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
-.layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:16px;align-items:start}
+.layout{display:grid;grid-template-columns:var(--rail,272px) 8px minmax(0,1fr);gap:8px;align-items:start}
+.divider{position:sticky;top:74px;height:min(70vh,640px);cursor:col-resize;border-radius:99px;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat;touch-action:none}
+.divider:hover,.divider.dragging{background:linear-gradient(var(--accent),var(--accent)) center/3px 100% no-repeat}
+.card-edit{position:absolute;top:10px;right:10px;z-index:2}
+.detail,.assign-item{position:relative}
+.detail h3,.assign-item h4{padding-right:64px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 /* 左边大任务框 */
 .task-box{padding:16px;position:sticky;top:74px}
@@ -40,7 +45,6 @@ section{margin-bottom:22px}.sec-head{display:flex;align-items:center;gap:10px;ma
 .accounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .account{padding:15px;display:flex;flex-direction:column;gap:9px;position:relative}
 .account .account-edit{position:absolute;top:10px;right:10px}
-.account h3{padding-right:58px}
 .account h3{margin:0;font-size:14px;font-weight:600}.provider{font-size:.74rem;color:var(--muted)}
 .pill{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:.7rem;color:var(--muted)}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}.dot.on{background:var(--green)}.dot.off{background:var(--muted)}
@@ -101,7 +105,7 @@ textarea{min-height:84px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.84rem;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .done-banner{text-align:center;padding:26px}.done-banner .big{font-size:1.5rem;font-weight:800;margin:6px 0}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.task-box{position:static}.work{grid-template-columns:52px minmax(0,1fr)}.work-tasks{display:none}.req,.grid2{grid-template-columns:1fr}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.divider{display:none}.task-box{position:static}.work{grid-template-columns:52px minmax(0,1fr)}.work-tasks{display:none}.req,.grid2{grid-template-columns:1fr}}
 
 /* Living Canvas: canvas ~80%, floating capsule nav, dynamic data flow */
 main{max-width:none;padding:18px 22px 56px}
@@ -232,7 +236,7 @@ function accountCard(a){
  var used=known?Math.max(0,Math.min(100,Number(a.usedPercent))):null;
  var dot=a.connection==="connected"?"on":a.connection==="prompt"?"":"off";
  var conn=a.connection==="connected"?(zh()?"已连接":"Connected"):a.connection==="prompt"?(zh()?"未直连 · 提示词派发":"Prompt dispatch"):(zh()?"待接入":"Reserved");
- return '<article class="card account"><button class="btn small account-edit" data-action="edit-account" data-id="'+esc(a.id)+'">'+t("edit")+'</button><div><h3>'+esc(a.name)+'</h3><div class="provider">'+esc(a.provider)+(a.plan?" · "+esc(a.plan):"")+'</div></div>'+
+ return '<article class="card account"><div><h3>'+esc(a.name)+'</h3><div class="provider">'+esc(a.provider)+(a.plan?" · "+esc(a.plan):"")+'</div></div>'+
  '<div><span class="pill"><i class="dot '+dot+'"></i>'+conn+'</span></div>'+
  (known?'<div class="quota"><strong>'+(100-used)+'%</strong> <span>'+t("remaining")+' · '+t("used")+' '+used+'%</span><div class="meter"><i style="width:'+used+'%"></i></div></div>'
  :'<div class="quota"><strong style="font-size:1.05rem">'+t("unknown")+'</strong><div class="meter unknown"></div></div>')+
@@ -240,25 +244,24 @@ function accountCard(a){
  '<div class="foot"><button class="btn small" data-action="connect" data-id="'+esc(a.id)+'">'+t("connect")+'</button>'+
  (a.connection==="prompt"?'<button class="btn small" data-action="connect-web" data-id="'+esc(a.id)+'">'+t("web")+'</button>':"")+
  '</div></article>'}
-function assignHTML(w,a){
+function assignHTML(w,a,home){
  var acc=account(a.accountId)||{name:a.accountId,connection:"prompt"};
- return '<article class="assign-item"><h4>'+esc(acc.name)+' <span style="color:var(--muted);font-weight:500">· '+roleLabel(a.role)+'</span></h4>'+
+ return '<article class="assign-item"><button class="btn small card-edit" data-action="edit-assign" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("edit")+'</button><h4>'+esc(acc.name)+' <span style="color:var(--muted);font-weight:500">· '+roleLabel(a.role)+'</span></h4>'+
  '<p class="brief">'+esc(a.brief)+'</p><div class="badges"><span class="badge">'+(a.wave===1?t("wave1"):t("wave2"))+'</span><span class="badge '+esc(a.status)+'">'+statusLabel(a.status)+'</span></div>'+
  (a.result?'<p class="brief" style="margin-top:8px">'+esc(a.result)+'</p>':"")+
  '<details><summary>'+(zh()?"详细提示词":"Prompt")+'</summary><div class="prompt">'+esc(promptFor(w,a))+'</div></details>'+
- '<div class="actions"><button class="btn small" data-action="copy" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("copy")+'</button>'+
- '<button class="btn small primary" data-action="dispatch" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</button>'+
- '<button class="btn small" data-action="edit-assign" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("edit")+'</button></div></article>'}
+ (home?"":'<div class="actions"><button class="btn small" data-action="copy" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("copy")+'</button>'+
+ '<button class="btn small primary" data-action="dispatch" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</button></div>')+'</article>'}
 function renderHome(){
  var w=workflow(activeId);
  $("#app").innerHTML='<div class="layout">'+
- '<aside class="card task-box"><h2>'+t("tasks")+'</h2><div class="hint">'+(zh()?"多个任务同时跑，在这里来回切换。":"Switch between running tasks here.")+'</div><div class="task-list">'+taskListHTML(false)+'</div></aside>'+
+ '<aside class="card task-box"><h2>'+t("tasks")+'</h2><div class="hint">'+(zh()?"多个任务同时跑，在这里来回切换。":"Switch between running tasks here.")+'</div><div class="task-list">'+taskListHTML(false)+'</div></aside><div class="divider" id="railDivider" title="'+(zh()?"拖动调整宽度，双击恢复":"Drag to resize, double-click to reset")+'"></div>'+
  '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
  '<div class="accounts">'+state.accounts.map(accountCard).join("")+'</div></section>'+
- '<section>'+(w?'<article class="card detail"><div class="kicker">'+taskName(state.workflows.indexOf(w))+' · '+(zh()?"主要求":"Requirement")+'</div><h3>'+esc(w.title)+'</h3>'+
+ '<section>'+(w?'<article class="card detail"><button class="btn small card-edit" data-action="edit-task" data-id="'+esc(w.id)+'">'+t("edit")+'</button><div class="kicker">'+taskName(state.workflows.indexOf(w))+' · '+(zh()?"主要求":"Requirement")+'</div><h3>'+esc(w.title)+'</h3>'+
  '<div class="req"><p><b>'+(zh()?"目标":"Goal")+'：</b>'+esc(w.goal)+'</p><p><b>'+(zh()?"验收":"Acceptance")+'：</b>'+esc(w.acceptance)+'</p></div>'+
- '<div class="assign">'+w.assignments.map(function(a){return assignHTML(w,a)}).join("")+'</div>'+
- '<div class="actions"><button class="btn small" data-action="edit-task" data-id="'+esc(w.id)+'">'+(zh()?"编辑任务":"Edit task")+'</button>'+
+ '<div class="assign">'+w.assignments.map(function(a){return assignHTML(w,a,true)}).join("")+'</div>'+
+ '<div class="actions">'+
  '<button class="btn small" data-action="delete-task" data-id="'+esc(w.id)+'">'+(zh()?"删除任务":"Delete")+'</button></div></article>'
  :'<div class="empty">'+(zh()?"还没有任务，点左边「新建任务」。":"No tasks yet.")+'</div>')+'</section></div></div>'}
 function nodeHTML(w,a,isFinal){
@@ -309,30 +312,30 @@ function showCompletion(w){
  openModal('<div class="done-banner"><div style="font-size:2rem">✓</div><div class="big">'+t("complete")+'</div>'+
  '<p class="hint">'+esc(w.title)+'<br>'+(zh()?"所有分工都已回填或跳过。去对应软件/网页查看最终效果吧。":"All parts returned. Open the app/web to view the result.")+'</p>'+
  '<div class="modal-actions" style="justify-content:center"><button class="btn primary" data-action="close-modal">'+(zh()?"知道了":"OK")+'</button></div></div>')}
-function render(){persist();applySettings();if(view==="work")renderWork();else renderHome()}
+function initDivider(){var d=$("#railDivider");if(!d)return;
+ var saved=Number(localStorage.getItem("maw-rail-width"));if(saved>=180&&saved<=520)document.documentElement.style.setProperty("--rail",saved+"px");
+ d.addEventListener("pointerdown",function(e){e.preventDefault();d.classList.add("dragging");d.setPointerCapture(e.pointerId);
+  var startX=e.clientX,startW=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail"))||272;
+  function mv(ev){var w2=Math.max(180,Math.min(520,startW+ev.clientX-startX));document.documentElement.style.setProperty("--rail",w2+"px");localStorage.setItem("maw-rail-width",String(Math.round(w2)))}
+  function up(){d.classList.remove("dragging");d.removeEventListener("pointermove",mv);d.removeEventListener("pointerup",up)}
+  d.addEventListener("pointermove",mv);d.addEventListener("pointerup",up)});
+ d.addEventListener("dblclick",function(){document.documentElement.style.setProperty("--rail","272px");localStorage.removeItem("maw-rail-width")})}
+function render(){persist();applySettings();if(view==="work")renderWork();else{renderHome();initDivider()}}
 function openModal(html){$("#modal").innerHTML=html;$("#overlay").classList.add("open")}
 function closeModal(){$("#overlay").classList.remove("open");$("#modal").innerHTML=""}
 function field(l,inner){return '<div class="field"><label>'+l+'</label>'+inner+'</div>'}
 function val(id){var e=document.getElementById(id);return e?e.value.trim():""}
 function newTask(){
  var idx=state.workflows.length;
- var parts=state.accounts.filter(function(a){return a.connection!=="reserved"}).map(function(a){
-  return '<label class="check"><input type="checkbox" class="nt-part" value="'+esc(a.id)+'" checked><span><b>'+esc(a.name)+'</b> · '+esc(a.role||"")+'</span></label>'+
-  '<div class="grid2" style="margin:6px 0 12px 28px"><input id="nt-brief-'+esc(a.id)+'" placeholder="'+(zh()?"他负责什么（必填）":"Their job (required)")+'">'+
-  '<select id="nt-wave-'+esc(a.id)+'"><option value="1">'+t("wave1")+'</option><option value="2">'+t("wave2")+'</option></select></div>'}).join("");
- openModal('<h2>'+t("newTask")+' · '+taskName(idx)+'</h2><p class="hint">'+(zh()?"先确认参与者和分工，填好才能创建开工。":"Confirm participants and division before starting.")+'</p>'+
- '<form class="form" id="newTaskForm">'+field(zh()?"任务标题":"Title",'<input id="nt-title" required>')+
- '<div class="grid2">'+field(zh()?"目标":"Goal",'<textarea id="nt-goal" required></textarea>')+field(zh()?"验收":"Acceptance",'<textarea id="nt-acc" required></textarea>')+'</div>'+
- '<div>'+parts+'</div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">'+(zh()?"取消":"Cancel")+'</button>'+
- '<button class="btn primary">'+(zh()?"确认分工并创建":"Confirm & create")+'</button></div></form>');
+ openModal('<h2>'+t("newTask")+' · '+taskName(idx)+'</h2><p class="hint">'+(zh()?"只填标题就能创建，分工后续由 AI 自己分。":"Title only — division is handled by AI later.")+'</p>'+
+ '<form class="form" id="newTaskForm">'+field(zh()?"任务标题":"Title",'<input id="nt-title" required autofocus>')+
+ '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">'+(zh()?"取消":"Cancel")+'</button>'+
+ '<button class="btn primary">'+(zh()?"创建任务":"Create task")+'</button></div></form>');
  $("#newTaskForm").addEventListener("submit",function(e){e.preventDefault();
-  var chosen=[].slice.call(document.querySelectorAll(".nt-part:checked"));
-  if(!chosen.length){toast(zh()?"至少选一个参与者":"Pick at least one participant");return}
-  var assigns=[];
-  for(var i=0;i<chosen.length;i++){var id=chosen[i].value,brief=val("nt-brief-"+id);
-   if(!brief){toast(zh()?"每个参与者都要写清负责什么":"Every participant needs a job");return}
-   assigns.push({id:uid("a"),accountId:id,role:i===0?"lead":"support",wave:Number(val("nt-wave-"+id)||1),status:"not_started",brief:brief,result:"",link:"",customPrompt:""})}
-  var w={id:uid("task"),title:val("nt-title"),goal:val("nt-goal"),acceptance:val("nt-acc"),stage:"doing",divisionConfirmed:true,assignments:assigns};
+  var title=val("nt-title");if(!title)return;
+  var assigns=state.accounts.filter(function(a){return a.connection!=="reserved"}).map(function(a,i){
+   return{id:uid("a"),accountId:a.id,role:i===0?"lead":"support",wave:1,status:"not_started",brief:zh()?"待 AI 分工":"Division TBD by AI",result:"",link:"",customPrompt:""}});
+  var w={id:uid("task"),title:title,goal:"",acceptance:"",stage:"doing",divisionConfirmed:true,assignments:assigns};
   state.workflows.push(w);activeId=w.id;closeModal();render();toast(taskName(state.workflows.length-1)+(zh()?" 已创建":" created"))})}
 function editTask(id){var w=workflow(id);if(!w)return;
  openModal('<h2>'+(zh()?"编辑任务":"Edit task")+'</h2><form class="form" id="editTaskForm">'+
@@ -379,10 +382,9 @@ document.addEventListener("click",function(e){
  if(act==="switch-task"){activeId=id;render()}
  else if(act==="new-task")newTask();
  else if(act==="back"){view="home";render()}
- else if(act==="refresh-quota"){render();toast(zh()?"已刷新页面；外部额度是手动记录，点卡片「编辑」更新数字":"Refreshed; quota is manual — edit a card to update")}
+ else if(act==="refresh-quota"){render();toast(zh()?"额度已刷新":"Quota refreshed")}
  else if(act==="connect")connect(account(id),false,"");
  else if(act==="connect-web")connect(account(id),true,"");
- else if(act==="edit-account")editAccount(id);
  else if(act==="edit-task")editTask(id);
  else if(act==="delete-task"){if(confirm(zh()?"确定删除这个任务？":"Delete this task?")){state.workflows=state.workflows.filter(function(w){return w.id!==id});if(activeId===id)activeId=state.workflows.length?state.workflows[0].id:null;render()}}
  else if(act==="copy"||act==="dispatch"){var w2=workflow(el.getAttribute("data-w"));var a2=w2&&w2.assignments.filter(function(x){return x.id===el.getAttribute("data-a")})[0];
@@ -393,8 +395,6 @@ document.addEventListener("click",function(e){
 });
 $("#launchBtn").addEventListener("click",function(){
  if(!state.workflows.length){toast(zh()?"先新建一个任务":"Create a task first");newTask();return}
- var w=workflow(activeId);
- if(w&&!w.divisionConfirmed){toast(zh()?"分工还没确认，不能启动":"Division not confirmed");return}
  view="work";render()});
 $("#gearBtn").addEventListener("click",function(){renderDrawer();$("#drawer").classList.add("open")});
 $("#overlay").addEventListener("click",function(e){if(e.target===this)closeModal()});
