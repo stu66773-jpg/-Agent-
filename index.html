@@ -121,6 +121,10 @@ html[data-theme=light] .canvas{background:radial-gradient(900px 520px at 72% -10
 .task-item:hover{transform:translateX(3px)}
 .task-tip{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px);width:230px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.16s;z-index:30;text-align:left}
 .task-item:hover .task-tip{opacity:1;transform:translateY(-50%)}
+.task-del{position:absolute;right:10px;bottom:8px;font-size:11px;line-height:1;padding:4px 9px;border-radius:999px;border:1px solid rgba(214,91,91,.55);color:#e88;background:rgba(20,10,14,.72);opacity:0;pointer-events:none;transition:.16s;z-index:31}
+.task-item:hover .task-del,.task-item:focus-within .task-del{opacity:1;pointer-events:auto}
+.task-del:hover{background:rgba(214,91,91,.25);color:#ffb3b3}
+.quota-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
 .task-tip b{font-size:13px}.task-tip p{margin:4px 0;color:var(--muted);font-size:12px}
 .tags{display:flex;gap:5px;flex-wrap:wrap}.tags i{font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
@@ -164,7 +168,7 @@ var NUM=["一","二","三","四","五","六","七","八","九","十"];
 function taskName(i){return state.settings.lang==="zh"?("任务"+(NUM[i]||(i+1))):("Task "+(i+1))}
 function seed(){return{settings:{lang:"zh",theme:"system",scale:16},
 accounts:[
-{id:"sentu",name:"sentu",provider:"Muse",plan:"免费版",connection:"connected",usedPercent:10,reset:"2026-12-31 08:59 重置",role:"查资料 · 做文件 · 生图生视频 · 汇总整合",note:"额外额度还剩 10 亿 token（2026-12-25 核对，手动更新）"},
+{id:"sentu",name:"sentu",provider:"Muse",plan:"免费版",connection:"connected",usedPercent:33,reset:"2026-12-31 08:59 HKT 重置",role:"查资料 · 做文件 · 生图生视频 · 汇总整合",note:"额外额度 10 亿 token · 已用 0%（2026-12-26 sentu 核对）"},
 {id:"chatgpt",name:"ChatGPT 免费版",provider:"ChatGPT",plan:"免费版",connection:"prompt",usedPercent:null,reset:"每天重置",role:"标题钩子 · 文案备选 · UI 设计",note:"额度手动记录，不要填密码/Cookie/API Key"},
 {id:"antigravity",name:"Antigravity 免费版",provider:"Antigravity",plan:"免费版",connection:"prompt",usedPercent:null,reset:"每周重置",role:"编程 · 改项目 · 审查挑错",note:"每周共用额度池，手动记录"},
 {id:"muse-account-2",name:"Muse 账号 2",provider:"Muse",plan:"待接入",connection:"reserved",usedPercent:null,reset:"接入后再记录",role:"预留位",note:"还没接入，不能派活"}],
@@ -180,6 +184,8 @@ function load(){try{var raw=localStorage.getItem(KEY);if(!raw)return null;var d=
  if(!n||!Array.isArray(n.accounts)||!Array.isArray(n.workflows))return null;
  n.settings=Object.assign(seed().settings,n.settings||{});return n}catch(e){return null}}
 var state=load()||seed();
+/* 额度快照迁移：sentu 2026-12-26 实读 已用33%/剩余67%，旧浏览器数据一次性更新 */
+if(state.quotaSnapshot!=="2026-12-26-sentu33"){state.quotaSnapshot="2026-12-26-sentu33";state.accounts.forEach(function(a){if(a.id==="sentu"){a.usedPercent=33;a.reset="2026-12-31 08:59 HKT 重置";a.note="额外额度 10 亿 token · 已用 0%（2026-12-26 sentu 核对）"}})}
 var view="home",activeId=state.workflows.length?state.workflows[0].id:null,completionShown={};
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function t(k){return (I18N[state.settings.lang]||I18N.zh)[k]||k}
@@ -232,7 +238,7 @@ function taskListHTML(inWork){
  return state.workflows.map(function(w,i){
   var done=w.assignments.filter(function(a){return a.status==="done"||a.status==="skipped"}).length;
   var tags=w.assignments.map(function(a){var ac=account(a.accountId);return '<i>'+esc(ac?ac.name:a.accountId)+'</i>'}).join("");
-  return '<button class="task-item'+(w.id===activeId?" active":"")+'" data-action="switch-task" data-id="'+esc(w.id)+'"><div class="t">'+taskName(i)+' · '+esc(w.title)+'</div><div class="m">'+(w.stage==="completed"?t("complete"):w.divisionConfirmed?(zh()?"运行中":"Running"):(zh()?"等待执行":"Waiting"))+' · '+w.assignments.length+' Agent · '+done+"/"+w.assignments.length+'</div><span class="task-tip"><b>'+esc(w.title)+'</b><p>'+esc(w.goal||"")+'</p><p>'+w.assignments.length+(zh()?" 个 Agent 协同":" agents collaborating")+'</p><span class="tags">'+tags+'</span></span></button>'}).join("")
+  return '<button class="task-item'+(w.id===activeId?" active":"")+'" data-action="switch-task" data-id="'+esc(w.id)+'"><div class="t">'+taskName(i)+' · '+esc(w.title)+'</div><div class="m">'+(w.stage==="completed"?t("complete"):w.divisionConfirmed?(zh()?"运行中":"Running"):(zh()?"等待执行":"Waiting"))+' · '+w.assignments.length+' Agent · '+done+"/"+w.assignments.length+'</div><span class="task-tip"><b>'+esc(w.title)+'</b><p>'+esc(w.goal||"")+'</p><p>'+w.assignments.length+(zh()?" 个 Agent 协同":" agents collaborating")+'</p><span class="tags">'+tags+'</span></span><span class="task-del" data-action="delete-task" data-id="'+esc(w.id)+'" title="'+(zh()?"删除这个任务":"Delete task")+'">'+(zh()?"删除":"Delete")+'</span></button>'}).join("")
   +(inWork?"":'<button class="btn primary new-task" data-action="new-task">＋ '+t("newTask")+'</button>')}
 function accountCard(a){
  var known=a.usedPercent!==null&&a.usedPercent!==undefined&&a.usedPercent!=="";
@@ -240,6 +246,7 @@ function accountCard(a){
  return '<article class="card account"><h3>'+esc(a.name)+'</h3>'+
  (known?'<div class="quota"><strong>'+(100-used)+'%</strong> <span>'+t("remaining")+' · '+t("used")+' '+used+'%</span><div class="meter"><i style="width:'+used+'%"></i></div></div>'
  :'<div class="quota"><strong style="font-size:1.05rem">'+t("unknown")+'</strong><div class="meter unknown"></div></div>')+
+ (known&&a.note?'<div class="quota-note">'+esc(a.reset||"")+'<br>'+esc(a.note)+'</div>':"")+
  '<div class="foot"><button class="btn small" data-action="connect" data-id="'+esc(a.id)+'">'+t("connect")+'</button>'+
  (a.connection==="prompt"?'<button class="btn small" data-action="connect-web" data-id="'+esc(a.id)+'">'+t("web")+'</button>':"")+
  '</div></article>'}
@@ -255,7 +262,7 @@ function renderHome(){
  var w=workflow(activeId);
  $("#app").innerHTML='<div class="layout">'+
  '<aside class="card task-box"><h2>'+t("tasks")+'</h2><div class="hint">'+(zh()?"多个任务同时跑，在这里来回切换。":"Switch between running tasks here.")+'</div><div class="task-list">'+taskListHTML(false)+'</div></aside><div class="divider" id="railDivider" title="'+(zh()?"拖动调整宽度，双击恢复":"Drag to resize, double-click to reset")+'"></div>'+
- '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
+ '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><span class="hint">'+(zh()?"数字由 sentu 查完更新，网页自己读不到账号额度":"Numbers update after sentu checks; this page cannot read account quotas itself")+'</span><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
  '<div class="accounts" id="accountsGrid">'+state.accounts.map(accountCard).join("")+'</div></section><div class="h-divider" id="accountsDivider" title="'+(zh()?"拖动调整账号与额度区高度，双击恢复":"Drag to resize accounts area, double-click to reset")+'"></div>'+
  '<section>'+(w?'<article class="card detail"><button class="btn small card-edit" data-action="edit-task" data-id="'+esc(w.id)+'">'+t("edit")+'</button><div class="kicker">'+taskName(state.workflows.indexOf(w))+' · '+(zh()?"主要求":"Requirement")+'</div><h3>'+esc(w.title)+'</h3>'+
  '<div class="req"><p><b>'+(zh()?"目标":"Goal")+'：</b>'+esc(w.goal)+'</p><p><b>'+(zh()?"验收":"Acceptance")+'：</b>'+esc(w.acceptance)+'</p></div>'+
@@ -389,7 +396,7 @@ document.addEventListener("click",function(e){
  if(act==="switch-task"){activeId=id;render()}
  else if(act==="new-task")newTask();
  else if(act==="back"){view="home";render()}
- else if(act==="refresh-quota"){render();toast(zh()?"额度已刷新":"Quota refreshed")}
+ else if(act==="refresh-quota"){render();toast(zh()?"网页自己读不到额度：sentu 已更新到 2026-12-26 读数；要查新数，在聊天里让 sentu 后台查":"This page cannot read quotas itself — ask sentu in chat to check")}
  else if(act==="connect")connect(account(id),false,"");
  else if(act==="connect-web")connect(account(id),true,"");
  else if(act==="edit-task")editTask(id);
