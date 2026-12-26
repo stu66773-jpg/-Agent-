@@ -144,6 +144,23 @@ html[data-theme=light] .canvas{background:radial-gradient(900px 520px at 72% -10
 .canvas.switching{animation:switchin .45s ease}
 @keyframes switchin{from{opacity:.25;transform:translateX(14px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.node,.node.doing,.node.final,.canvas.switching{animation:none}}
+/* agent-rangers 五条规则 */
+.badge.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+.badge.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 55%,transparent)}
+.badge.diff-easy{color:var(--green)}.badge.diff-hard{color:var(--amber)}
+.meter i.warn{background:var(--amber)}.meter i.danger{background:var(--red)}
+.quota-flag{font-size:.76rem;border-radius:10px;padding:7px 10px;line-height:1.5}
+.quota-flag.warn{color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent)}
+.quota-flag.danger{color:var(--red);border:1px solid color-mix(in srgb,var(--red) 50%,transparent)}
+.assign-item.quota-warn{border-color:color-mix(in srgb,var(--amber) 50%,transparent)}
+.assign-item.quota-stop{border-color:color-mix(in srgb,var(--red) 55%,transparent)}
+.node.quota-stop{opacity:.72}
+.rule-note{font-size:.78rem;color:var(--muted);margin-top:8px;line-height:1.55}
+.rule-note.warn{color:var(--amber)}.rule-note.danger{color:var(--red)}
+.receipt{font-size:.8rem;border:1px dashed var(--line);border-radius:11px;padding:9px 11px;margin-top:8px;line-height:1.6}
+.receipt b{color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stop-banner{border:1px solid color-mix(in srgb,var(--red) 55%,transparent);color:var(--red);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:.86rem}
 </style></head><body>
 <header><div class="bar">
  <div><h1 id="brandTitle">多 Agent 工作流</h1><div class="sub" id="brandSub">工作创作 · 同时协同</div></div>
@@ -176,9 +193,9 @@ workflows:[{id:"promo-video",title:"宣传《多 Agent 工作流》短视频",st
 goal:"做一条竖屏宣传视频，介绍简洁高级界面、多 AI 分工与额度查看。",
 acceptance:"前 2 秒强钩子；15 秒讲清痛点、分工、额度、结果；不夸大全自动。",
 assignments:[
-{id:"a-sentu",accountId:"sentu",role:"lead",wave:1,status:"doing",brief:"研究套路、写脚本、生成视频草稿，最后汇总改第二版",result:"第一版 15 秒草稿已生成，等其他 Agent 回填后改第二版。",link:"",customPrompt:""},
-{id:"a-chatgpt",accountId:"chatgpt",role:"parallel",wave:1,status:"not_started",brief:"出标题、开头钩子与发布文案备选",result:"",link:"",customPrompt:""},
-{id:"a-antigravity",accountId:"antigravity",role:"review",wave:2,status:"not_started",brief:"审查脚本与画面，给具体修改清单",result:"",link:"",customPrompt:""}]}]}}
+{id:"a-sentu",accountId:"sentu",role:"lead",wave:1,status:"doing",difficulty:"hard",brief:"研究套路、写脚本、生成视频草稿，最后汇总改第二版",result:"第一版 15 秒草稿已生成，等其他 Agent 回填后改第二版。",receiptTested:"",receiptNotTested:"",reviewRounds:0,link:"",customPrompt:""},
+{id:"a-chatgpt",accountId:"chatgpt",role:"parallel",wave:1,status:"not_started",difficulty:"easy",brief:"出标题、开头钩子与发布文案备选",result:"",receiptTested:"",receiptNotTested:"",reviewRounds:0,link:"",customPrompt:""},
+{id:"a-antigravity",accountId:"antigravity",role:"review",wave:2,status:"not_started",difficulty:"medium",brief:"审查脚本与画面，给具体修改清单",result:"",receiptTested:"",receiptNotTested:"",reviewRounds:0,link:"",customPrompt:""}]}]}}
 var KEY="multi-agent-workflow-board-v1";
 function load(){try{var raw=localStorage.getItem(KEY);if(!raw)return null;var d=JSON.parse(raw),n=d&&d.state?d.state:d;
  if(!n||!Array.isArray(n.accounts)||!Array.isArray(n.workflows))return null;
@@ -198,6 +215,64 @@ function workflow(id){return state.workflows.filter(function(w){return w.id===id
 function toast(m){var el=$("#toast");el.textContent=m;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(function(){el.classList.remove("show")},2800)}
 function statusLabel(s){return (STATUS[s]||STATUS.not_started)[state.settings.lang]}
 function roleLabel(r){return (ROLES[r]||ROLES.support)[state.settings.lang]}
+/* ===== agent-rangers 五条规则 ===== */
+var DIFF={easy:{zh:"简单",en:"Easy"},medium:{zh:"中等",en:"Medium"},hard:{zh:"难",en:"Hard"},unknown:{zh:"难度未定",en:"Difficulty TBD"}};
+function diffLabel(d){return (DIFF[d]||DIFF.unknown)[state.settings.lang]}
+function quotaLevel(a){ /* 1. 额度换人：>=70 黄，>=90 红停用；无读数不乱判 */
+ if(!a||a.connection==="reserved")return null;
+ if(a.usedPercent===null||a.usedPercent===undefined||a.usedPercent==="")return null;
+ var u=Number(a.usedPercent);if(isNaN(u))return null;
+ return u>=90?"stop":u>=70?"warn":"ok"}
+function quotaFlagHTML(a){
+ var lv=quotaLevel(a);if(!lv||lv==="ok")return "";
+ if(lv==="warn")return '<div class="quota-flag warn">⚠ '+(zh()?("已用 "+a.usedPercent+"%（≥70%）：优先换候选人，别再往它身上压新活"):("Used "+a.usedPercent+"% (≥70%): prefer a replacement for new work"))+'</div>';
+ return '<div class="quota-flag danger">⛔ '+(zh()?("已用 "+a.usedPercent+"%（≥90%）：停用，派活默认不选它"):("Used "+a.usedPercent+"% (≥90%): disabled, not assigned by default"))+'</div>'}
+function allQuotaStop(){var usable=state.accounts.filter(function(a){return a.connection!=="reserved"});
+ return usable.length>0&&usable.every(function(a){return quotaLevel(a)==="stop"})}
+/* 2. 岗位说明书 */
+var SPECS={
+ sentu:{zh:"sentu 岗位说明书：管结构、代码、文件与最终汇总整合。偏好：界面简洁高级、不要大色块和碍视野的大 UI；查额度/看软件在后台做，不弹窗、不截屏打扰 sen；结果如实汇报，测了什么没测什么写清，没参与的 Agent 明确显示，不一个人包办算完成。",
+        en:"sentu spec: owns structure, code, files and final integration. Keep UI clean and premium, no big color blocks; check quota/apps in background without popups or screenshots; report honestly what was and was not tested; never pass solo work off as team completion."},
+ chatgpt:{zh:"ChatGPT 岗位说明书：只管 UI/图片/流程图审美与文案备选（标题、钩子、发布文案）。偏好：简洁高级、不要大色块、不要廉价简陋感；给出可直接落地的具体数值（颜色、间距、字号），不要只给感觉词；结果如实，不确定的明说。",
+        en:"ChatGPT spec: owns UI/image/flowchart aesthetics and copy options only. Clean, premium, no big color blocks; give concrete values (color, spacing, type size), not vague adjectives; be honest about uncertainty."},
+ antigravity:{zh:"Antigravity 岗位说明书：管审查挑错与编程实现。偏好：只挑真问题并给具体修改清单、按严重程度排序；审查最多两轮，两轮后停下来让 sen 决定；结果如实，实际跑过什么测试写清，没测的不要装测过。",
+        en:"Antigravity spec: owns review/critique and coding. List real issues with concrete fixes, sorted by severity; at most two review rounds, then stop and let sen decide; state exactly what was tested."},
+ generic:{zh:"岗位说明书：只做分给你的子任务。偏好：简洁高级、不要大色块；结果如实，测了什么没测什么写清，不确定就明说。",
+        en:"Spec: do only your assigned subtask. Clean and premium, no big color blocks; report honestly what was tested."}};
+function specFor(acc){
+ if(!acc)return SPECS.generic[state.settings.lang];
+ var k=(acc.id+" "+acc.provider+" "+acc.name);
+ var key=/chatgpt|openai/i.test(k)?"chatgpt":/antigravity|反重力/i.test(k)?"antigravity":/sentu|muse/i.test(k)?"sentu":"generic";
+ return SPECS[key][state.settings.lang]}
+/* 4. 按难度派活 */
+var TIER={chatgpt:{cost:1,strength:2},sentu:{cost:2,strength:3},antigravity:{cost:2,strength:3}};
+function tierOf(a){var k=(a.id+" "+a.provider+" "+a.name);
+ return /chatgpt|openai/i.test(k)?TIER.chatgpt:/antigravity|反重力/i.test(k)?TIER.antigravity:TIER.sentu}
+function suggestFor(diff,currentId){
+ if(!diff||diff==="unknown")return null; /* 不确定不乱猜，页面标出来让用户选 */
+ var cands=state.accounts.filter(function(a){return a.connection!=="reserved"&&quotaLevel(a)!=="stop"});
+ if(!cands.length)return {none:true,reason:zh()?"所有 Agent 额度都 ≥90% 停用：停下来让 sen 决定（等重置或手动指定）":"All agents are ≥90% used: stop and let sen decide"};
+ function used(a){return quotaLevel(a)===null?50:Number(a.usedPercent)}
+ cands.sort(function(x,y){
+  if(diff==="easy")return tierOf(x).cost-tierOf(y).cost||used(x)-used(y);
+  if(diff==="hard")return tierOf(y).strength-tierOf(x).strength||used(x)-used(y);
+  return used(x)-used(y)});
+ var best=cands[0];
+ var reason=diff==="easy"?(zh()?"简单活优先便宜快的，省额度":"Easy work goes to the fast/cheap option to save quota")
+  :diff==="hard"?(zh()?"难活给强的，避免返工更烧额度":"Hard work goes to the strongest to avoid rework")
+  :(zh()?"中等活优先额度最宽裕的":"Medium work goes to whoever has most quota left");
+ if(quotaLevel(best)==="warn")reason+=(zh()?"；但它已 ≥70%，留意换人":"; note it is already ≥70%");
+ return {acc:best,reason:reason,same:best.id===currentId}}
+function receiptHTML(a){ /* 3. 完成回执 */
+ var has=a.receiptTested||a.receiptNotTested;
+ if(a.status==="done"&&!has)return '<div class="rule-note danger">⚠ '+(zh()?"缺完成回执：没写实际测了什么、没测什么，不能算真完成":"Missing receipt: what was/was not tested is not recorded")+'</div>';
+ if(!has)return "";
+ return '<div class="receipt"><b>'+(zh()?"完成回执":"Receipt")+'</b><br>'+(zh()?"实际测了：":"Tested: ")+esc(a.receiptTested||"—")+'<br>'+(zh()?"没测：":"Not tested: ")+esc(a.receiptNotTested||"—")+'</div>'}
+function reviewHTML(a){ /* 5. 审查最多两轮 */
+ if(a.role!=="review")return "";
+ var r=Number(a.reviewRounds||0);
+ if(r>2)return '<div class="rule-note danger">⛔ '+(zh()?("审查已 "+r+" 轮，超过两轮上限：停下来让 sen 决定，不要继续循环改"):("Review round "+r+" exceeds the two-round cap: stop and let sen decide"))+'</div>';
+ return '<div class="rule-note">'+(zh()?("审查轮次："+r+" / 2（最多两轮，超了停下来让 sen 决定）"):("Review rounds: "+r+" / 2 max"))+'</div>'}
 function clientUrl(a,prompt){if(!a||a.connection!=="prompt")return null;
  var k=(a.id+" "+a.provider+" "+a.name);
  if(/chatgpt|openai/i.test(k))return "codex://";
@@ -223,9 +298,15 @@ function connect(a,webOnly,prompt){
    else{toast(zh()?"没唤起客户端，改开网页版":"App did not open — opening web");var u=webUrl(a);if(u)window.open(u,"_blank","noopener")}});
   return}
  var u=webUrl(a);if(u)window.open(u,"_blank","noopener");else toast(zh()?"这个软件没有网页入口":"No web entry")}
-function promptFor(w,a){if(a.customPrompt&&a.customPrompt.trim())return a.customPrompt;
+function promptFor(w,a){
  var acc=account(a.accountId);
- return "【主要求】"+w.title+"\n【目标】"+w.goal+"\n【验收】"+w.acceptance+"\n\n【你负责】"+a.brief+"\n【角色】"+roleLabel(a.role)+"\n【波次】"+(a.wave===1?"第一波：和其他 Agent 同时开工，不要等别人，也不要包办别人的部分。":"第二波：等前置结果回来再做；材料够了就直接做。")+"\n\n只做你负责的部分；交之前按验收自查；先给结果，最后一句话总结。中文回复，不确定就明说。（发给 "+(acc?acc.name:a.accountId)+"）"}
+ var tail="\n\n【岗位说明书】"+specFor(acc)+
+  "\n【难度】"+diffLabel(a.difficulty||"unknown")+(a.difficulty==="easy"?"（简单活：直接做，别过度设计，省额度）":a.difficulty==="hard"?"（难活：先想清再动手，关键处自查）":"")+
+  (a.role==="review"?"\n【审查上限】最多审查两轮；两轮后还不过，停下来让 sen 决定，不要无限循环。":"")+
+  "\n【完成回执】交结果时必须附两行：「实际测了：…」「没测：…」。没填回执不算完成。";
+ if(a.customPrompt&&a.customPrompt.trim()){
+  return a.customPrompt.indexOf("岗位说明书")>=0?a.customPrompt:a.customPrompt+tail}
+ return "【主要求】"+w.title+"\n【目标】"+w.goal+"\n【验收】"+w.acceptance+"\n\n【你负责】"+a.brief+"\n【角色】"+roleLabel(a.role)+"\n【波次】"+(a.wave===1?"第一波：和其他 Agent 同时开工，不要等别人，也不要包办别人的部分。":"第二波：等前置结果回来再做；材料够了就直接做。")+"\n\n只做你负责的部分；交之前按验收自查；先给结果，最后一句话总结。中文回复，不确定就明说。（发给 "+(acc?acc.name:a.accountId)+"）"+tail}
 function copyText(txt,msg){function done(){toast(msg||t("copy")+" ✓")}
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,function(){fallback()});else fallback();
  function fallback(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}}
@@ -247,25 +328,35 @@ function accountCard(a){
  var known=a.usedPercent!==null&&a.usedPercent!==undefined&&a.usedPercent!=="";
  var used=known?Math.max(0,Math.min(100,Number(a.usedPercent))):null;
  return '<article class="card account"><h3>'+esc(a.name)+'</h3>'+
- (known?'<div class="quota"><strong>'+(100-used)+'%</strong> <span>'+t("remaining")+' · '+t("used")+' '+used+'%</span><div class="meter"><i style="width:'+used+'%"></i></div></div>'
+ (known?'<div class="quota"><strong>'+(100-used)+'%</strong> <span>'+t("remaining")+' · '+t("used")+' '+used+'%</span><div class="meter"><i class="'+(quotaLevel(a)==="stop"?"danger":quotaLevel(a)==="warn"?"warn":"")+'" style="width:'+used+'%"></i></div></div>'
  :'<div class="quota"><strong style="font-size:1.05rem">'+t("unknown")+'</strong><div class="meter unknown"></div></div>')+
+ quotaFlagHTML(a)+
  (known&&a.note?'<div class="quota-note">'+esc(a.reset||"")+'<br>'+esc(a.note)+'</div>':"")+
  '<div class="foot"><button class="btn small" data-action="connect" data-id="'+esc(a.id)+'">'+t("connect")+'</button>'+
  (a.connection==="prompt"?'<button class="btn small" data-action="connect-web" data-id="'+esc(a.id)+'">'+t("web")+'</button>':"")+
  '</div></article>'}
 function assignHTML(w,a,home){
  var acc=account(a.accountId)||{name:a.accountId,connection:"prompt"};
- return '<article class="assign-item"><button class="btn small card-edit" data-action="edit-assign" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("edit")+'</button><h4>'+esc(acc.name)+' <span style="color:var(--muted);font-weight:500">· '+roleLabel(a.role)+'</span></h4>'+
- '<p class="brief">'+esc(a.brief)+'</p><div class="badges"><span class="badge">'+(a.wave===1?t("wave1"):t("wave2"))+'</span><span class="badge '+esc(a.status)+'">'+statusLabel(a.status)+'</span></div>'+
- (a.result?'<p class="brief" style="margin-top:8px">'+esc(a.result)+'</p>':"")+
+ var lv=quotaLevel(acc),diff=a.difficulty||"unknown",sug=suggestFor(diff,a.accountId);
+ var sugHTML="";
+ if(diff==="unknown")sugHTML='<div class="rule-note warn">？'+(zh()?"难度还没定，不乱猜派给谁——点「编辑」标简单/中等/难，或自己选人":"Difficulty not set — edit to label it or choose manually")+'</div>';
+ else if(sug&&sug.none)sugHTML='<div class="rule-note danger">⛔ '+esc(sug.reason)+'</div>';
+ else if(sug&&!sug.same)sugHTML='<div class="rule-note warn">⇄ '+(zh()?("建议换 "+sug.acc.name+"："+sug.reason):("Suggest "+sug.acc.name+": "+sug.reason))+'</div>';
+ else if(sug)sugHTML='<div class="rule-note">✓ '+(zh()?("派活合理："+sug.reason):("Assignment fits: "+sug.reason))+'</div>';
+ return '<article class="assign-item'+(lv==="stop"?" quota-stop":lv==="warn"?" quota-warn":"")+'"><button class="btn small card-edit" data-action="edit-assign" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("edit")+'</button><h4>'+esc(acc.name)+' <span style="color:var(--muted);font-weight:500">· '+roleLabel(a.role)+'</span></h4>'+
+ '<p class="brief">'+esc(a.brief)+'</p><div class="badges"><span class="badge">'+(a.wave===1?t("wave1"):t("wave2"))+'</span><span class="badge '+esc(a.status)+'">'+statusLabel(a.status)+'</span><span class="badge diff-'+diff+'">'+diffLabel(diff)+'</span>'+
+ (lv==="warn"?'<span class="badge warn">⚠ '+(zh()?"额度≥70% 优先换人":"Quota ≥70%")+'</span>':lv==="stop"?'<span class="badge danger">⛔ '+(zh()?"额度≥90% 停用":"Quota ≥90% disabled")+'</span>':"")+
+ (a.role==="review"?'<span class="badge'+(Number(a.reviewRounds||0)>2?" danger":"")+'">'+(zh()?"审查 ":"Review ")+Number(a.reviewRounds||0)+'/2</span>':"")+'</div>'+
+ quotaFlagHTML(acc)+sugHTML+reviewHTML(a)+
+ (a.result?'<p class="brief" style="margin-top:8px">'+esc(a.result)+'</p>':"")+receiptHTML(a)+
  '<details><summary>'+(zh()?"详细提示词":"Prompt")+'</summary><div class="prompt">'+esc(promptFor(w,a))+'</div></details>'+
  (home?"":'<div class="actions"><button class="btn small" data-action="copy" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+t("copy")+'</button>'+
- '<button class="btn small primary" data-action="dispatch" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</button></div>')+'</article>'}
+ '<button class="btn small primary" data-action="dispatch" data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'"'+(lv==="stop"?' disabled title="'+(zh()?"额度≥90%已停用，默认不派活":"Disabled at ≥90% quota")+'"':"")+'>'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</button></div>')+'</article>'}
 function renderHome(){
  var w=workflow(activeId);
  $("#app").innerHTML='<div class="layout">'+
  '<aside class="card task-box"><h2>'+t("tasks")+'</h2><div class="hint">'+(zh()?"多个任务同时跑，在这里来回切换。":"Switch between running tasks here.")+'</div><div class="task-list">'+taskListHTML(false)+'</div></aside><div class="divider" id="railDivider" title="'+(zh()?"拖动调整宽度，双击恢复":"Drag to resize, double-click to reset")+'"></div>'+
- '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
+ '<div>'+(allQuotaStop()?'<div class="stop-banner">⛔ '+(zh()?"所有 Agent 额度都已用 ≥90%，按规则全部停用：停下来让 sen 决定（等重置，或手动指定谁破例）。":"All agents are at ≥90% quota and disabled: stop and let sen decide.")+'</div>':"")+'<section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
  '<div class="accounts" id="accountsGrid">'+state.accounts.map(accountCard).join("")+'</div></section><div class="h-divider" id="accountsDivider" title="'+(zh()?"拖动调整账号与额度区高度，双击恢复":"Drag to resize accounts area, double-click to reset")+'"></div>'+
  '<section>'+(w?'<article class="card detail"><button class="btn small card-edit" data-action="edit-task" data-id="'+esc(w.id)+'">'+t("edit")+'</button><div class="kicker">'+taskName(state.workflows.indexOf(w))+' · '+(zh()?"主要求":"Requirement")+'</div><h3>'+esc(w.title)+'</h3>'+
  '<div class="req"><p><b>'+(zh()?"目标":"Goal")+'：</b>'+esc(w.goal)+'</p><p><b>'+(zh()?"验收":"Acceptance")+'：</b>'+esc(w.acceptance)+'</p></div>'+
@@ -276,9 +367,10 @@ function renderHome(){
 function nodeHTML(w,a,isFinal){
  var acc=account(a.accountId)||{name:a.accountId,connection:"prompt"};
  var icon=/chatgpt|gpt/i.test(acc.name)?"✎":/antigravity/i.test(acc.name)?"⌘":/sentu|muse/i.test(acc.name)?"◎":"◇";
- return '<button class="node '+esc(a.status)+(isFinal?" final":"")+'" data-node data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'" title="'+(zh()?"点击打开对应软件/网页":"Click to open app/web")+'">'+
+ var lv=quotaLevel(acc);
+ return '<button class="node '+esc(a.status)+(isFinal?" final":"")+(lv==="stop"?" quota-stop":"")+'" data-node data-w="'+esc(w.id)+'" data-a="'+esc(a.id)+'" title="'+(zh()?"点击打开对应软件/网页":"Click to open app/web")+'">'+
  '<div class="layer"><span class="icon">'+icon+'</span><h4>'+esc(acc.name)+(isFinal?' · '+t("final"):"")+'</h4></div><div class="provider">'+roleLabel(a.role)+' · '+statusLabel(a.status)+'</div>'+
- '<div class="job">'+esc(a.brief)+'</div><div class="out">'+(zh()?"输出：":"Output: ")+esc(a.result||a.brief)+'</div><div class="open-hint">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</div></button>'}
+ '<div class="job">'+esc(a.brief)+'</div>'+(lv==="warn"?'<div class="rule-note warn">⚠ '+(zh()?"额度≥70%，优先换候选人":"Quota ≥70%")+'</div>':lv==="stop"?'<div class="rule-note danger">⛔ '+(zh()?"额度≥90%，已停用":"Quota ≥90%, disabled")+'</div>':"")+'<div class="out">'+(zh()?"输出：":"Output: ")+esc(a.result||a.brief)+'</div><div class="open-hint">'+(clientUrl(acc,"")?t("openClient"):t("openWeb"))+' ↗</div></button>'}
 function renderWork(){
  var w=workflow(activeId);
  if(!w){view="home";render();return}
@@ -351,9 +443,15 @@ function newTask(){
  $("#newTaskForm").addEventListener("submit",function(e){e.preventDefault();
   var title=val("nt-title");if(!title)return;
   var assigns=state.accounts.filter(function(a){return a.connection!=="reserved"}).map(function(a,i){
-   return{id:uid("a"),accountId:a.id,role:i===0?"lead":"support",wave:1,status:"not_started",brief:zh()?"待 AI 分工":"Division TBD by AI",result:"",link:"",customPrompt:""}});
+   var stop=quotaLevel(a)==="stop";
+   return{id:uid("a"),accountId:a.id,role:i===0?"lead":"support",wave:1,difficulty:"unknown",
+    status:stop?"skipped":"not_started",brief:zh()?"待 AI 分工":"Division TBD by AI",
+    result:stop?(zh()?("额度已用 "+a.usedPercent+"%（≥90%）停用，默认不派活；要破例请手动改状态"):("Quota "+a.usedPercent+"% used (≥90%): disabled by default")):"",
+    receiptTested:"",receiptNotTested:"",reviewRounds:0,link:"",customPrompt:""}});
   var w={id:uid("task"),title:title,goal:"",acceptance:"",stage:"doing",divisionConfirmed:true,assignments:assigns};
-  state.workflows.push(w);activeId=w.id;closeModal();render();toast(taskName(state.workflows.length-1)+(zh()?" 已创建":" created"))})}
+  state.workflows.push(w);activeId=w.id;closeModal();render();
+  toast(allQuotaStop()?(zh()?"所有 Agent 额度≥90%已停用：停下来让 sen 决定":"All agents disabled at ≥90%: stop and decide")
+   :taskName(state.workflows.length-1)+(zh()?" 已创建":" created"))})}
 function editTask(id){var w=workflow(id);if(!w)return;
  openModal('<h2>'+(zh()?"编辑任务":"Edit task")+'</h2><form class="form" id="editTaskForm">'+
  field(zh()?"标题":"Title",'<input id="et-title" required value="'+esc(w.title)+'">')+
@@ -367,11 +465,22 @@ function editAssign(wid,aid){var w=workflow(wid);if(!w)return;var a=w.assignment
  field(zh()?"负责什么":"Job",'<input id="ea-brief" value="'+esc(a.brief)+'">')+
  '<div class="grid2">'+field(zh()?"状态":"Status",'<select id="ea-status">'+Object.keys(STATUS).map(function(s){return '<option value="'+s+'"'+(a.status===s?" selected":"")+'>'+statusLabel(s)+'</option>'}).join("")+'</select>')+
  field(zh()?"波次":"Wave",'<select id="ea-wave"><option value="1"'+(a.wave===1?" selected":"")+'>'+t("wave1")+'</option><option value="2"'+(a.wave!==1?" selected":"")+'>'+t("wave2")+'</option></select>')+'</div>'+
- field(zh()?"结果（回填）":"Result",'<textarea id="ea-result">'+esc(a.result||"")+'</textarea>')+
+ '<div class="grid2">'+field(zh()?"难度（按难度派活）":"Difficulty",'<select id="ea-diff">'+Object.keys(DIFF).map(function(d){return '<option value="'+d+'"'+((a.difficulty||"unknown")===d?" selected":"")+'>'+diffLabel(d)+'</option>'}).join("")+'</select>')+
+ field(zh()?"审查轮次（审查类才填，最多2轮）":"Review rounds (max 2)",'<input id="ea-rounds" type="number" min="0" max="9" value="'+Number(a.reviewRounds||0)+'">')+'</div>'+
+ field(zh()?"结果（回填；跳过时写原因）":"Result (reason if skipped)",'<textarea id="ea-result">'+esc(a.result||"")+'</textarea>')+
+ '<div class="grid2">'+field(zh()?"完成回执 · 实际测了什么":"Receipt · actually tested",'<textarea id="ea-tested" placeholder="'+(zh()?"例：点了刷新，读数回填正常":"e.g. clicked refresh, values returned")+'">'+esc(a.receiptTested||"")+'</textarea>')+
+ field(zh()?"完成回执 · 没测什么":"Receipt · not tested",'<textarea id="ea-nottested" placeholder="'+(zh()?"例：没在真机上点连接按钮":"e.g. not tested on real device")+'">'+esc(a.receiptNotTested||"")+'</textarea>')+'</div>'+
+ '<p class="hint">'+(zh()?"标「已回填」必须填结果+两项回执，没填回执不能标完成。审查超过两轮会提示停下来让 sen 决定。":"Returned requires result + both receipt fields. Review over two rounds prompts a stop.")+'</p>'+
  field(zh()?"详细提示词（留空自动生成）":"Prompt (blank = auto)",'<textarea id="ea-prompt">'+esc(a.customPrompt||"")+'</textarea>')+
  '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">'+(zh()?"取消":"Cancel")+'</button><button class="btn primary">'+(zh()?"保存":"Save")+'</button></div></form>');
  $("#eaForm").addEventListener("submit",function(e){e.preventDefault();
-  a.brief=val("ea-brief");a.status=val("ea-status");a.wave=Number(val("ea-wave"));a.result=val("ea-result");a.customPrompt=val("ea-prompt");
+  var nStatus=val("ea-status"),nResult=val("ea-result"),nTested=val("ea-tested"),nNot=val("ea-nottested"),nRounds=Number(val("ea-rounds")||0);
+  if(nStatus==="done"&&!nResult){toast(zh()?"标已回填前，先把结果贴回来":"Paste the result first");return}
+  if(nStatus==="done"&&(!nTested||!nNot)){toast(zh()?"没填完成回执（实际测了什么/没测什么），不能标完成":"Receipt required before marking returned");return}
+  if(nStatus==="skipped"&&!nResult){toast(zh()?"跳过要写原因":"A skip needs a reason");return}
+  if(a.role==="review"&&nRounds>2&&!confirm(zh()?("审查已 "+nRounds+" 轮，超过两轮上限。按规则应停下来让 sen 决定，确定还要保存吗？"):("Review exceeds two rounds. Save anyway?")))return;
+  a.brief=val("ea-brief");a.status=nStatus;a.wave=Number(val("ea-wave"));a.result=nResult;a.customPrompt=val("ea-prompt");
+  a.difficulty=val("ea-diff");a.receiptTested=nTested;a.receiptNotTested=nNot;a.reviewRounds=nRounds;
   if(resolved(w)){w.stage="completed"}else if(w.stage==="completed"){w.stage="doing";delete completionShown[w.id]}
   closeModal();render()})}
 function editAccount(id){var a=account(id);if(!a)return;
@@ -427,7 +536,8 @@ function refreshQuota(btn){
 document.addEventListener("click",function(e){
  var node=e.target.closest("[data-node]");
  if(node){var w=workflow(node.getAttribute("data-w"));var a=w&&w.assignments.filter(function(x){return x.id===node.getAttribute("data-a")})[0];
-  if(w&&a){copyText(promptFor(w,a),zh()?"提示词已复制，打开软件后粘贴发送":"Prompt copied");connect(account(a.accountId),false,promptFor(w,a))}return}
+  if(w&&a){if(quotaLevel(account(a.accountId))==="stop"){toast(zh()?"该 Agent 额度≥90%已停用，默认不派活；要破例先在编辑里改状态/额度":"Agent disabled at ≥90% quota");return}
+   copyText(promptFor(w,a),zh()?"提示词已复制，打开软件后粘贴发送":"Prompt copied");connect(account(a.accountId),false,promptFor(w,a))}return}
  var set=e.target.closest("[data-set]");
  if(set){state.settings[set.getAttribute("data-set")]=set.getAttribute("data-v");render();renderDrawer();return}
  var el=e.target.closest("[data-action]");if(!el)return;
