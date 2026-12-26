@@ -389,11 +389,10 @@ function renderDrawer(){var s=state.settings;
  '<div class="setting"><p class="hint">'+(zh()?"数据保存在此浏览器。公开版与本地文件数据不互通。":"Data stays in this browser.")+'</p></div>';
  var r=$("#scaleRange");if(r)r.addEventListener("input",function(){state.settings.scale=Number(r.value);persist();applySettings();renderDrawer()})}
 
-function refreshQuota(btn){
- if(btn){btn.disabled=true;btn.textContent=zh()?"正在后台查额度…":"Checking quota…"}toast(zh()?"正在后台查额度…":"Checking quota in background…")
+function fetchQuota(btn){
  var ctrl=("AbortController" in window)?new AbortController():null;
  var timer=ctrl?setTimeout(function(){ctrl.abort()},120000):null;
- fetch("http://localhost:8765/quota",ctrl?{signal:ctrl.signal}:{})
+ return fetch("http://localhost:8765/quota",ctrl?{signal:ctrl.signal}:{})
  .then(function(r){return r.json()})
  .then(function(d){
   if(timer)clearTimeout(timer);
@@ -404,13 +403,25 @@ function refreshQuota(btn){
     a.note=(zh()?"本地小助手实读 · ":"Helper read · ")+(d.checked_at||"").replace("T"," ");ok.push(pair[1])}
    else if(d.errors&&d.errors[pair[0]]&&pair[0]!=="sentu")errs.push(pair[1]+"："+d.errors[pair[0]])});
   persist();render();
-  if(ok.length>=2&&!errs.length)toast(zh()?"刷新完成":"Refresh complete");
-  else if(errs.length)toast(errs.join("；"));
-  else toast(zh()?"刷新完成":"Refresh complete");
- })
+  if(errs.length)toast(errs.join("；"));else toast((zh()?"刷新完成":"Refresh complete")+((d.timing_ms&&d.timing_ms.total)?"（"+(d.timing_ms.total/1000).toFixed(1)+"秒）":""));
+ });
+}
+function refreshQuota(btn){
+ if(btn){btn.disabled=true;btn.textContent=zh()?"正在后台查额度…":"Checking quota…"}
+ toast(zh()?"正在后台查额度…":"Checking quota in background…");
+ fetch("http://localhost:8765/health").then(function(r){return r.json()})
+ .then(function(){return fetchQuota(btn)})
  .catch(function(){
-  if(timer)clearTimeout(timer);render();
-  toast(zh()?"本地小助手未运行：先双击桌面「备忘录」里的 start-quota-helper.bat":"Local helper not running");
+  // 唤醒小助手（需一次性注册 quota-helper:// 协议），然后轮询等待它起来
+  var f=document.createElement("iframe");f.style.display="none";f.src="quota-helper://start";document.body.appendChild(f);
+  setTimeout(function(){f.remove()},3000);
+  var tries=0;
+  (function poll(){
+   fetch("http://localhost:8765/health").then(function(r){return r.json()})
+   .then(function(){fetchQuota(btn).catch(function(){render();toast(zh()?"小助手已唤醒但读数失败，再点一次刷新":"Helper woke but read failed")})})
+   .catch(function(){if(++tries<40)setTimeout(poll,250);
+    else{render();toast(zh()?"小助手未运行：网页不能自己启动程序，请先双击备忘录里的「注册唤醒协议.reg」一次，之后点刷新就能自动唤醒":"Helper not running: register quota-helper:// once")}});
+  })();
  });
 }
 document.addEventListener("click",function(e){
