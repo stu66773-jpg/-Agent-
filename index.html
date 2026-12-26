@@ -38,7 +38,9 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
 section{margin-bottom:22px}.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .sec-head h2{font-size:15px;font-weight:600;margin:0}.sec-head .spacer{flex:1}
 .accounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.account{padding:15px;display:flex;flex-direction:column;gap:9px}
+.account{padding:15px;display:flex;flex-direction:column;gap:9px;position:relative}
+.account .account-edit{position:absolute;top:10px;right:10px}
+.account h3{padding-right:58px}
 .account h3{margin:0;font-size:14px;font-weight:600}.provider{font-size:.74rem;color:var(--muted)}
 .pill{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:.7rem;color:var(--muted)}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}.dot.on{background:var(--green)}.dot.off{background:var(--muted)}
@@ -230,14 +232,14 @@ function accountCard(a){
  var used=known?Math.max(0,Math.min(100,Number(a.usedPercent))):null;
  var dot=a.connection==="connected"?"on":a.connection==="prompt"?"":"off";
  var conn=a.connection==="connected"?(zh()?"已连接":"Connected"):a.connection==="prompt"?(zh()?"未直连 · 提示词派发":"Prompt dispatch"):(zh()?"待接入":"Reserved");
- return '<article class="card account"><div><h3>'+esc(a.name)+'</h3><div class="provider">'+esc(a.provider)+(a.plan?" · "+esc(a.plan):"")+'</div></div>'+
+ return '<article class="card account"><button class="btn small account-edit" data-action="edit-account" data-id="'+esc(a.id)+'">'+t("edit")+'</button><div><h3>'+esc(a.name)+'</h3><div class="provider">'+esc(a.provider)+(a.plan?" · "+esc(a.plan):"")+'</div></div>'+
  '<div><span class="pill"><i class="dot '+dot+'"></i>'+conn+'</span></div>'+
  (known?'<div class="quota"><strong>'+(100-used)+'%</strong> <span>'+t("remaining")+' · '+t("used")+' '+used+'%</span><div class="meter"><i style="width:'+used+'%"></i></div></div>'
  :'<div class="quota"><strong style="font-size:1.05rem">'+t("unknown")+'</strong><div class="meter unknown"></div></div>')+
  '<p class="role">'+esc(a.role||"")+'</p><p class="meta">'+esc(a.reset||"")+(a.note?"<br>"+esc(a.note):"")+'</p>'+
  '<div class="foot"><button class="btn small" data-action="connect" data-id="'+esc(a.id)+'">'+t("connect")+'</button>'+
  (a.connection==="prompt"?'<button class="btn small" data-action="connect-web" data-id="'+esc(a.id)+'">'+t("web")+'</button>':"")+
- '<button class="btn small" data-action="edit-account" data-id="'+esc(a.id)+'">'+t("edit")+'</button></div></article>'}
+ '</div></article>'}
 function assignHTML(w,a){
  var acc=account(a.accountId)||{name:a.accountId,connection:"prompt"};
  return '<article class="assign-item"><h4>'+esc(acc.name)+' <span style="color:var(--muted);font-weight:500">· '+roleLabel(a.role)+'</span></h4>'+
