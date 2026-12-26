@@ -265,7 +265,7 @@ function renderHome(){
  var w=workflow(activeId);
  $("#app").innerHTML='<div class="layout">'+
  '<aside class="card task-box"><h2>'+t("tasks")+'</h2><div class="hint">'+(zh()?"多个任务同时跑，在这里来回切换。":"Switch between running tasks here.")+'</div><div class="task-list">'+taskListHTML(false)+'</div></aside><div class="divider" id="railDivider" title="'+(zh()?"拖动调整宽度，双击恢复":"Drag to resize, double-click to reset")+'"></div>'+
- '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><span class="hint">'+(zh()?"数字由 sentu 查完更新，网页自己读不到账号额度":"Numbers update after sentu checks; this page cannot read account quotas itself")+'</span><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
+ '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
  '<div class="accounts" id="accountsGrid">'+state.accounts.map(accountCard).join("")+'</div></section><div class="h-divider" id="accountsDivider" title="'+(zh()?"拖动调整账号与额度区高度，双击恢复":"Drag to resize accounts area, double-click to reset")+'"></div>'+
  '<section>'+(w?'<article class="card detail"><button class="btn small card-edit" data-action="edit-task" data-id="'+esc(w.id)+'">'+t("edit")+'</button><div class="kicker">'+taskName(state.workflows.indexOf(w))+' · '+(zh()?"主要求":"Requirement")+'</div><h3>'+esc(w.title)+'</h3>'+
  '<div class="req"><p><b>'+(zh()?"目标":"Goal")+'：</b>'+esc(w.goal)+'</p><p><b>'+(zh()?"验收":"Acceptance")+'：</b>'+esc(w.acceptance)+'</p></div>'+
@@ -388,6 +388,31 @@ function renderDrawer(){var s=state.settings;
  '<div class="setting"><h3>'+(zh()?"界面大小":"Size")+' · '+s.scale+'px</h3><input type="range" id="scaleRange" min="13" max="19" step="1" value="'+s.scale+'" style="width:100%"></div>'+
  '<div class="setting"><p class="hint">'+(zh()?"数据保存在此浏览器。公开版与本地文件数据不互通。":"Data stays in this browser.")+'</p></div>';
  var r=$("#scaleRange");if(r)r.addEventListener("input",function(){state.settings.scale=Number(r.value);persist();applySettings();renderDrawer()})}
+
+function refreshQuota(btn){
+ if(btn){btn.disabled=true;btn.textContent=zh()?"刷新中…":"Refreshing…"}
+ var ctrl=("AbortController" in window)?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){ctrl.abort()},30000):null;
+ fetch("http://localhost:8765/quota",ctrl?{signal:ctrl.signal}:{})
+ .then(function(r){return r.json()})
+ .then(function(d){
+  if(timer)clearTimeout(timer);
+  var ok=[],errs=[];
+  [["chatgpt","ChatGPT"],["antigravity","Antigravity"],["sentu","sentu"]].forEach(function(pair){
+   var v=d[pair[0]],a=account(pair[0]);
+   if(v&&a&&typeof v.used==="number"){a.usedPercent=v.used;if(v.reset)a.reset=v.reset;
+    a.note=(zh()?"本地小助手实读 · ":"Helper read · ")+(d.checked_at||"").replace("T"," ");ok.push(pair[1])}
+   else if(d.errors&&d.errors[pair[0]]&&pair[0]!=="sentu")errs.push(pair[1]+"："+d.errors[pair[0]])});
+  persist();render();
+  if(ok.length)toast((zh()?"额度已更新：":"Updated: ")+ok.join("、"));
+  if(errs.length)setTimeout(function(){toast(errs.join("；"))},ok.length?2900:0);
+  if(!ok.length&&!errs.length)toast(zh()?"小助手没读到新数字":"No new numbers read");
+ })
+ .catch(function(){
+  if(timer)clearTimeout(timer);render();
+  toast(zh()?"本地小助手未运行：先双击桌面「备忘录」里的 start-quota-helper.bat":"Local helper not running");
+ });
+}
 document.addEventListener("click",function(e){
  var node=e.target.closest("[data-node]");
  if(node){var w=workflow(node.getAttribute("data-w"));var a=w&&w.assignments.filter(function(x){return x.id===node.getAttribute("data-a")})[0];
@@ -399,7 +424,7 @@ document.addEventListener("click",function(e){
  if(act==="switch-task"){activeId=id;render()}
  else if(act==="new-task")newTask();
  else if(act==="back"){view="home";render()}
- else if(act==="refresh-quota"){render();toast(zh()?"网页自己读不到额度：sentu 已更新到 2026-12-26 读数；要查新数，在聊天里让 sentu 后台查":"This page cannot read quotas itself — ask sentu in chat to check")}
+ else if(act==="refresh-quota"){refreshQuota(el)}
  else if(act==="connect")connect(account(id),false,"");
  else if(act==="connect-web")connect(account(id),true,"");
  else if(act==="edit-task")editTask(id);
