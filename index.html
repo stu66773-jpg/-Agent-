@@ -27,6 +27,9 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
 .layout{display:grid;grid-template-columns:var(--rail,272px) 8px minmax(0,1fr);gap:8px;align-items:start}
 .divider{position:sticky;top:74px;height:min(70vh,640px);cursor:col-resize;border-radius:99px;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat;touch-action:none}
 .divider:hover,.divider.dragging{background:linear-gradient(var(--accent),var(--accent)) center/3px 100% no-repeat}
+.h-divider{height:10px;margin:-8px 0 14px;cursor:row-resize;border-radius:99px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat;touch-action:none}
+.h-divider:hover,.h-divider.dragging{background:linear-gradient(var(--accent),var(--accent)) center/100% 3px no-repeat}
+.accounts{height:var(--accounts-h,auto);overflow:auto;align-content:start;padding-right:2px}
 .card-edit{position:absolute;top:10px;right:10px;z-index:2}
 .detail,.assign-item{position:relative}
 .detail h3,.assign-item h4{padding-right:64px}
@@ -234,13 +237,9 @@ function taskListHTML(inWork){
 function accountCard(a){
  var known=a.usedPercent!==null&&a.usedPercent!==undefined&&a.usedPercent!=="";
  var used=known?Math.max(0,Math.min(100,Number(a.usedPercent))):null;
- var dot=a.connection==="connected"?"on":a.connection==="prompt"?"":"off";
- var conn=a.connection==="connected"?(zh()?"已连接":"Connected"):a.connection==="prompt"?(zh()?"未直连 · 提示词派发":"Prompt dispatch"):(zh()?"待接入":"Reserved");
- return '<article class="card account"><div><h3>'+esc(a.name)+'</h3><div class="provider">'+esc(a.provider)+(a.plan?" · "+esc(a.plan):"")+'</div></div>'+
- '<div><span class="pill"><i class="dot '+dot+'"></i>'+conn+'</span></div>'+
+ return '<article class="card account"><h3>'+esc(a.name)+'</h3>'+
  (known?'<div class="quota"><strong>'+(100-used)+'%</strong> <span>'+t("remaining")+' · '+t("used")+' '+used+'%</span><div class="meter"><i style="width:'+used+'%"></i></div></div>'
  :'<div class="quota"><strong style="font-size:1.05rem">'+t("unknown")+'</strong><div class="meter unknown"></div></div>')+
- '<p class="role">'+esc(a.role||"")+'</p><p class="meta">'+esc(a.reset||"")+(a.note?"<br>"+esc(a.note):"")+'</p>'+
  '<div class="foot"><button class="btn small" data-action="connect" data-id="'+esc(a.id)+'">'+t("connect")+'</button>'+
  (a.connection==="prompt"?'<button class="btn small" data-action="connect-web" data-id="'+esc(a.id)+'">'+t("web")+'</button>':"")+
  '</div></article>'}
@@ -257,7 +256,7 @@ function renderHome(){
  $("#app").innerHTML='<div class="layout">'+
  '<aside class="card task-box"><h2>'+t("tasks")+'</h2><div class="hint">'+(zh()?"多个任务同时跑，在这里来回切换。":"Switch between running tasks here.")+'</div><div class="task-list">'+taskListHTML(false)+'</div></aside><div class="divider" id="railDivider" title="'+(zh()?"拖动调整宽度，双击恢复":"Drag to resize, double-click to reset")+'"></div>'+
  '<div><section><div class="sec-head"><h2>'+t("accounts")+'</h2><div class="spacer"></div><button class="btn small" data-action="refresh-quota">↻ '+t("refresh")+'</button></div>'+
- '<div class="accounts">'+state.accounts.map(accountCard).join("")+'</div></section>'+
+ '<div class="accounts" id="accountsGrid">'+state.accounts.map(accountCard).join("")+'</div></section><div class="h-divider" id="accountsDivider" title="'+(zh()?"拖动调整账号与额度区高度，双击恢复":"Drag to resize accounts area, double-click to reset")+'"></div>'+
  '<section>'+(w?'<article class="card detail"><button class="btn small card-edit" data-action="edit-task" data-id="'+esc(w.id)+'">'+t("edit")+'</button><div class="kicker">'+taskName(state.workflows.indexOf(w))+' · '+(zh()?"主要求":"Requirement")+'</div><h3>'+esc(w.title)+'</h3>'+
  '<div class="req"><p><b>'+(zh()?"目标":"Goal")+'：</b>'+esc(w.goal)+'</p><p><b>'+(zh()?"验收":"Acceptance")+'：</b>'+esc(w.acceptance)+'</p></div>'+
  '<div class="assign">'+w.assignments.map(function(a){return assignHTML(w,a,true)}).join("")+'</div>'+
@@ -320,7 +319,15 @@ function initDivider(){var d=$("#railDivider");if(!d)return;
   function up(){d.classList.remove("dragging");d.removeEventListener("pointermove",mv);d.removeEventListener("pointerup",up)}
   d.addEventListener("pointermove",mv);d.addEventListener("pointerup",up)});
  d.addEventListener("dblclick",function(){document.documentElement.style.setProperty("--rail","272px");localStorage.removeItem("maw-rail-width")})}
-function render(){persist();applySettings();if(view==="work")renderWork();else{renderHome();initDivider()}}
+function initAccountsDivider(){var d=$("#accountsDivider"),g=$("#accountsGrid");if(!d||!g)return;
+ var saved=Number(localStorage.getItem("maw-accounts-height"));if(saved>=120&&saved<=900)document.documentElement.style.setProperty("--accounts-h",saved+"px");
+ d.addEventListener("pointerdown",function(e){e.preventDefault();d.classList.add("dragging");d.setPointerCapture(e.pointerId);
+  var startY=e.clientY,startH=g.getBoundingClientRect().height;
+  function mv(ev){var h=Math.max(120,Math.min(900,startH+ev.clientY-startY));document.documentElement.style.setProperty("--accounts-h",h+"px");localStorage.setItem("maw-accounts-height",String(Math.round(h)))}
+  function up(){d.classList.remove("dragging");d.removeEventListener("pointermove",mv);d.removeEventListener("pointerup",up)}
+  d.addEventListener("pointermove",mv);d.addEventListener("pointerup",up)});
+ d.addEventListener("dblclick",function(){document.documentElement.style.removeProperty("--accounts-h");localStorage.removeItem("maw-accounts-height")})}
+function render(){persist();applySettings();if(view==="work")renderWork();else{renderHome();initDivider();initAccountsDivider()}}
 function openModal(html){$("#modal").innerHTML=html;$("#overlay").classList.add("open")}
 function closeModal(){$("#overlay").classList.remove("open");$("#modal").innerHTML=""}
 function field(l,inner){return '<div class="field"><label>'+l+'</label>'+inner+'</div>'}
