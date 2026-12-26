@@ -404,9 +404,9 @@ function refreshQuota(btn){
     a.note=(zh()?"本地小助手实读 · ":"Helper read · ")+(d.checked_at||"").replace("T"," ");ok.push(pair[1])}
    else if(d.errors&&d.errors[pair[0]]&&pair[0]!=="sentu")errs.push(pair[1]+"："+d.errors[pair[0]])});
   persist();render();
-  if(ok.length)toast((zh()?"额度已更新：":"Updated: ")+ok.join("、"));
-  if(errs.length)setTimeout(function(){toast(errs.join("；"))},ok.length?2900:0);
-  if(!ok.length&&!errs.length)toast(zh()?"小助手没读到新数字":"No new numbers read");
+  if(ok.length>=2&&!errs.length)toast(zh()?"刷新完成":"Refresh complete");
+  else if(errs.length)toast(errs.join("；"));
+  else toast(zh()?"刷新完成":"Refresh complete");
  })
  .catch(function(){
   if(timer)clearTimeout(timer);render();
